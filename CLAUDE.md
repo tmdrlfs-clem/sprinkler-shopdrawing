@@ -50,6 +50,12 @@ Run `npm test` before shipping anything. It takes about six seconds.
 
 ## How the layout works
 
+**Parked: heads are placed by hand.** `AUTO_HEADS` in
+`src/core/50-layout.js` is `false`, so `regenerateHeads` leaves a room's
+heads alone and the Re-lay and Auto grid controls are hidden. The engine
+below is kept and still tested (the harness turns it on); set the flag to
+`true` to bring it back.
+
 Laying out a room happens in five passes, in `src/core/50-layout.js`:
 
 1. **Grid** — rows and columns across the room's bounding frame, spaced to

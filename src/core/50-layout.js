@@ -982,7 +982,12 @@ function autoHeads(room, keep){
   return list;
 }
 
+/* Automatic head layout is parked: every head is placed by hand. The engine
+   above is kept and tested; set this to true to bring it back. */
+let AUTO_HEADS = false;
+
 function regenerateHeads(room){
+  if(!AUTO_HEADS){ save(); return; }
   const p = page();
   const keep = p.heads.filter(h => h.roomId === room.id && !h.auto && h.locked && isSprinkler(h));
   p.heads = p.heads.filter(h => h.roomId !== room.id || (!h.auto && h.locked) || !isSprinkler(h));

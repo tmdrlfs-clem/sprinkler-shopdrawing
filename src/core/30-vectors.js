@@ -94,7 +94,7 @@ async function extractVectors(pg, viewport){
   // rooms traced before the vectors were ready never got a chance to find
   // a ceiling grid; give them one now
   const pg2=page();
-  const wanting=pg2.rooms.filter(r=>isTiled(r) && r.autoLayout!==false && detectTiles(r));
+  const wanting=pg2.rooms.filter(r=>AUTO_HEADS && isTiled(r) && r.autoLayout!==false && detectTiles(r));
   if(wanting.length && mmPerPx()){
     wanting.forEach(r=>regenerateHeads(r));
     syncPanels();

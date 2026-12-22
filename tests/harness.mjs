@@ -54,7 +54,9 @@ function shell() {
   };
 }
 
-export function loadCore({ scale = 12.37, coverage = "rect" } = {}) {
+/* Automatic layout is parked in the app, but its engine is still tested:
+   the harness turns it on unless a test asks for the app's default. */
+export function loadCore({ scale = 12.37, coverage = "rect", autoHeads = true } = {}) {
   const ctx = vm.createContext(shell());
   for (const f of CORE) {
     vm.runInContext(readFileSync(join(root, f), "utf8"), ctx, { filename: f });
@@ -79,6 +81,7 @@ export function loadCore({ scale = 12.37, coverage = "rect" } = {}) {
                  coverage: ${JSON.stringify(coverage)}, pages: {}};
     state.pageNum = 1;
     page().scale = ${scale};
+    AUTO_HEADS = ${autoHeads};
   `);
 
   const api = {

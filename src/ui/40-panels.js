@@ -73,7 +73,7 @@ function renderRooms(){
       </div>`;
     }
     h+=`</div>`;
-    h+=`<div class="rowbtns"><button class="btn" id="regenAll">Re-lay every room</button></div>`;
+    if(AUTO_HEADS) h+=`<div class="rowbtns"><button class="btn" id="regenAll">Re-lay every room</button></div>`;
   }
   h+=`<h3 class="sec">Dynamic fill</h3>
     <div class="block">
@@ -207,7 +207,7 @@ function renderProps(){
 
   <h3 class="sec">Head layout</h3>
   <div class="block">
-    <div class="field"><label>Auto grid</label><input type="checkbox" id="pAuto" ${room.autoLayout!==false?"checked":""} style="flex:none;width:auto"><span class="unit">off keeps only hand-placed heads</span></div>
+    ${AUTO_HEADS?`<div class="field"><label>Auto grid</label><input type="checkbox" id="pAuto" ${room.autoLayout!==false?"checked":""} style="flex:none;width:auto"><span class="unit">off keeps only hand-placed heads</span></div>`:`<p class="hint" style="margin:0 0 6px">Heads are placed by hand: Heads tool (H), click inside the room.</p>`}
     <div class="field"><label>Grid runs</label><select id="pGMode">
       <option value="ortho" ${(room.gridMode||"ortho")==="ortho"?"selected":""}>square to the page</option>
       <option value="auto" ${room.gridMode==="auto"?"selected":""}>along the main walls</option>
@@ -224,7 +224,7 @@ function renderProps(){
     <div class="stat"><span>Grid direction</span><b>${(roomAngle(room)*180/Math.PI).toFixed(1)}°</b></div>
     <div class="stat"><span>Placed by</span><b>${(()=>{ const hs=page().heads.filter(h=>h.roomId===room.id && isSprinkler(h)); const g=hs.filter(h=>h.src==="grid").length, rp=hs.filter(h=>h.src==="repair").length, m=hs.filter(h=>!h.auto).length; return `grid ${g} · repair ${rp} · manual ${m}`; })()}</b></div>
     <div class="rowbtns">
-      <button class="btn" id="pRegen">Re-lay</button>
+      ${AUTO_HEADS?`<button class="btn" id="pRegen">Re-lay</button>`:""}
       <button class="btn" id="pClear">Clear heads</button>
     </div>
   </div>
@@ -425,7 +425,7 @@ function renderReview(){
         <div class="stat"><span>Heads</span><b>${a.heads}${a.required?` (min ${a.required})`:""}</b></div>
         ${glist}
         ${a.flags.filter(f=>!/uncovered/.test(f)).map(f=>`<div class="stat"><span style="color:#f2b7ab">${esc(f)}</span></div>`).join("")}
-        <div class="rowbtns"><button class="btn" data-relay="${room.id}">Re-lay this room</button></div>
+        ${AUTO_HEADS?`<div class="rowbtns"><button class="btn" data-relay="${room.id}">Re-lay this room</button></div>`:""}
       </div>`);
   }
   el.innerHTML=`
