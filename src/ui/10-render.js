@@ -39,6 +39,7 @@ async function renderPage(){
   state.pdfCanvas = c;
   state.pageSizePt = {w:base.width, h:base.height};
   state.selRoom = state.selHead = state.selMeasure = null;
+  state.selPipe = state.pdraft = null;
   state.draft = state.mdraft = null; state.calib=null;
 
   extractVectors(pg, vp);                       // runs in the background
@@ -301,6 +302,8 @@ function draw(){
     ctx.restore();
   }
 
+  renderDesign();
+
   // heads
   const violating = new Set();
   for(const room of p.rooms){
@@ -423,13 +426,13 @@ function draw(){
   if(state.dims!=="off"){
     for(const room of [...p.rooms, openSheet()]){
       if(!(state.dims==="all" || (room.id && state.selRoom===room.id))) continue;
-      for(const h of p.heads) if(h.roomId===room.id && h.id!==state.selHead && isSprinkler(h)) drawHeadDims(h, room, false);
+      for(const h of p.heads) if(h.roomId===room.id && h.id!==state.selHead && isSprinkler(h) && !ownDims(h)) drawHeadDims(h, room, false);
     }
   }
   if(state.selHead){
     const h=p.heads.find(x=>x.id===state.selHead);
     const room=h && (p.rooms.find(r=>r.id===h.roomId) || openSheet());
-    if(h && isSprinkler(h)){ drawHeadCoverage(h, room); drawHeadDims(h, room, true); }
+    if(h && isSprinkler(h)){ drawHeadCoverage(h, room); if(!ownDims(h)) drawHeadDims(h, room, true); }
   }
 
   // two-point scale in progress
@@ -630,6 +633,7 @@ function drawDeviceSymbol(g, x, y, r, d, opts){
   else if(d.shape==="diamond"){ g.moveTo(x,y-r); g.lineTo(x+r,y); g.lineTo(x,y+r); g.lineTo(x-r,y); g.closePath(); }
   else g.arc(x,y,r,0,7);
   if(d.fill) g.fill(); else { if(opts.bg){ g.fillStyle=opts.bg; g.fill(); g.fillStyle=col; } g.stroke(); }
+  if(d.cross && !d.fill){ const k=r*0.7; g.beginPath(); g.moveTo(x-k,y-k); g.lineTo(x+k,y+k); g.moveTo(x+k,y-k); g.lineTo(x-k,y+k); g.stroke(); }
   if(d.dot && !d.fill){ g.beginPath(); g.arc(x,y,r*0.34,0,7); g.fill(); }
   if(d.letter){
     const fs = r*(d.letter.length>1?0.85:1.05);

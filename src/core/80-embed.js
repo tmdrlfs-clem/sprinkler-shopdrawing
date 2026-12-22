@@ -40,9 +40,9 @@ async function readMarks(bytes){
 }
 
 function marksSummary(doc){
-  const n = {head:0, measurement:0, obstruction:0, room:0};
+  const n = {head:0, pipe:0, measurement:0, obstruction:0, room:0};
   for(const pg of Object.values(doc.pages||{})){
-    n.head += (pg.heads||[]).length; n.measurement += (pg.measures||[]).length;
+    n.head += (pg.heads||[]).length; n.pipe += (pg.pipes||[]).length; n.measurement += (pg.measures||[]).length;
     n.obstruction += (pg.obstacles||[]).length; n.room += (pg.rooms||[]).length;
   }
   return Object.entries(n).filter(([,v])=>v).map(([k,v])=>`${v} ${k}${v>1?"s":""}`).join(", ");

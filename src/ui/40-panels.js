@@ -47,6 +47,7 @@ function syncPanels(){
     sel.innerHTML=html;
   }
   sel.value=String(state.pageNum);
+  renderSubtools();
   document.getElementById("pgPrev2").disabled = state.pageNum<=1;
   document.getElementById("pgNext2").disabled = state.pageNum>=state.pageCount;
   const rooms=roomsShown();
@@ -61,27 +62,40 @@ function syncPanels(){
 
 function renderHeads(){
   const el=document.getElementById("paneHeads"), p=page(), a=analyseSheet();
+  const onPipe=state.mode==="onpipe";
   const sheet=openSheet(), sel=p.heads.find(h=>h.id===state.selHead);
+  const selPipe=p.pipes.find(x=>x.id===state.selPipe);
   const devOpts=(cur, only)=>Object.entries(devices()).filter(([,d])=>!only||d.group===only)
     .map(([id,d])=>`<option value="${id}" ${devId(cur)===id?"selected":""}>${only?"":esc(d.group)+" — "}${esc(d.label)}</option>`).join("");
   el.innerHTML=`
   ${p.scale?"":`<div class="banner">No scale set. Lengths and spacing checks stay empty until you set one.</div>`}
   <h3 class="sec">Placing heads</h3>
   <div class="block">
-    <div class="field"><label>Head type</label><select id="hNew">${devOpts(sheet.headType)}</select></div>
+    <div class="field"><label>${onPipe?"On-pipe head":"Head type"}</label><select id="hNew">${devOpts(onPipe?design().pipeHeadType:sheet.headType)}</select></div>
     <div class="field"><label>Hazard class</label><select id="hHaz">${Object.entries(state.doc.rules).map(([k,v])=>
       `<option value="${k}" ${sheet.hazard===k?"selected":""}>${k} — ${esc(v.label)}</option>`).join("")}</select></div>
     <div class="rowbtns">
-      <button class="btn ${state.mode==="head"?"primary":""}" id="hTool">Place heads</button>
+      <button class="btn ${DESIGN_MODES.includes(state.mode)?"primary":""}" id="hTool">Sprinkler design</button>
       ${p.heads.length?`<button class="btn" id="hClear">Clear all</button>`:""}
     </div>
-    <p class="hint">Click anywhere on the drawing to add a head, drag to move it, Alt+click to delete. The type here is what the next click places. The hazard class sets the spacing figures and the coverage drawn around each head.</p>
+    <p class="hint">Pick a design tool on the left, then click on the drawing. Drag a head to move it, Alt+click to delete. The type here is what the next click places. The hazard class sets the spacing figures and the coverage drawn around each head.</p>
   </div>
 
   ${sel?`<h3 class="sec">Selected head</h3>
   <div class="block">
     <div class="field"><label>Type</label><select id="hType">${devOpts(sel.type)}</select></div>
-    <div class="rowbtns"><button class="btn" id="hDel">Delete</button></div>
+    <div class="rowbtns">
+      ${sel.meas?`<button class="btn" id="hMeas">Measure to walls again</button>`:""}
+      ${sel.pipeId?`<button class="btn" id="hOff">Disconnect</button>`:""}
+      <button class="btn" id="hDel">Delete</button></div>
+  </div>`:""}
+
+  ${selPipe?`<h3 class="sec">Selected pipe</h3>
+  <div class="block">
+    <div class="stat"><span>Length</span><b>${fmtLen(pipeLen(selPipe.pts))}</b></div>
+    <div class="stat"><span>Heads on it</span><b>${p.heads.filter(h=>h.pipeId===selPipe.id).length}</b></div>
+    <div class="rowbtns"><button class="btn" id="pipeDel">Delete pipe</button></div>
+    <p class="hint">Drag the dots to reshape it. Deleting a pipe leaves its heads in place.</p>
   </div>`:""}
 
   <h3 class="sec">Checks</h3>
@@ -90,7 +104,7 @@ function renderHeads(){
     <div class="stat"><span>Closest spacing</span><b class="${a.closeHeads.length?"bad":""}">${a.minSpacing!==null?a.minSpacing.toFixed(2)+" m":"—"}</b></div>
   </div>
   ${a.flags.length?`<ul class="flags">${a.flags.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`:""}
-  <p class="hint">Only minimum spacing and marked obstructions are checked. Distance to walls, area per head, maximum spacing and gaps in coverage are not — the tool does not know where the walls are. Turn on Coverage in the status bar to judge those by eye. The designer signs it off.</p>
+  <p class="hint">Only minimum spacing and marked obstructions are checked. Measurements to walls are drawn from the picture and are for you to confirm; they are not checked. Distance to walls, area per head, maximum spacing and gaps in coverage are not — the tool does not know where the walls are. Turn on Coverage in the status bar to judge those by eye. The designer signs it off.</p>
 
   <h3 class="sec">Obstructions</h3>
   <div class="block">
@@ -104,9 +118,12 @@ function renderHeads(){
   </div>`;
 
   const bind=(id,ev,fn)=>{const n=document.getElementById(id); if(n) n.addEventListener(ev,fn);};
-  bind("hNew","change",e=>{ state.doc.headType=e.target.value; save(); });
+  bind("hNew","change",e=>{ if(onPipe) design().pipeHeadType=e.target.value; else state.doc.headType=e.target.value; save(); });
   bind("hHaz","change",e=>{ state.doc.hazard=e.target.value; save(); syncPanels(); draw(); });
-  bind("hTool","click",()=>{ setMode("head"); syncPanels(); });
+  bind("hTool","click",()=>{ setMode(state.lastDesign||"head"); syncPanels(); });
+  bind("hMeas","click",()=>{ if(!mmPerPx()){ toast("Set the scale first."); return; } snapshot(); measureHead(sel); save(); syncPanels(); draw(); });
+  bind("hOff","click",()=>{ snapshot(); for(const k of ["pipeId","conn","s","tap"]) delete sel[k]; save(); syncPanels(); draw(); });
+  bind("pipeDel","click",()=>removePipe(selPipe.id));
   bind("hClear","click",()=>{ snapshot(); p.heads=[]; state.selHead=null; save(); syncPanels(); draw(); toast("Heads cleared. Ctrl+Z brings them back."); });
   bind("hType","change",e=>{ snapshot(); sel.type=e.target.value; sel.auto=false; sel.locked=true; save(); syncPanels(); draw(); });
   bind("hDel","click",()=>removeHead(sel));

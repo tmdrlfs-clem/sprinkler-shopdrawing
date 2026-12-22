@@ -61,6 +61,24 @@ Rooms are parked, not removed. A work file that has them still opens, and
 its page shows the room tools and tabs (`data-rooms` elements,
 `roomsShown()`); `ROOM_TOOLS` in `10-state.js` offers them everywhere.
 
+## Sprinkler design tools
+
+The Sprinkler design button opens a second column with four tools: head,
+head on flexi, head on pipe, and pipe. `src/core/65-pipes.js` holds the
+geometry; `src/ui/15-design.js` the clicks and drags.
+
+- A pipe is `{id, pts}` in `page().pipes`. A head joins it with `pipeId`
+  and `conn`: `"on"` rides at distance `s`, `"flexi"` stays put and its
+  tap is the nearest point unless slid (`tap`).
+- `designPrims` produces every line and figure, for the screen, the PDF
+  and the PNG alike. Draw nothing for these tools anywhere else.
+- Wall measurements (`h.meas`) are read from the rendered picture, not the
+  vectors, since a plan can be pasted in as an image. `wallAhead` takes a
+  line longer than a door leaf that is heavy or has a twin behind it. It
+  is a first guess the designer drags; it is not a compliance check.
+- PDF annotations draw above page content, so on a page that has any, the
+  export puts the marks in an annotation of their own.
+
 ## Marks inside a saved PDF
 
 Marks are drawn on a saved PDF as plain linework. `src/core/80-embed.js`

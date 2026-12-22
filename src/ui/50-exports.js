@@ -96,6 +96,9 @@ function exportPng(){
     g.fillStyle="rgba(255,255,255,.92)"; g.fillRect(cx2-w2/2, cy2-26, w2, 26);
     g.fillStyle="#1a2c7a"; g.fillText(txt, cx2, cy2-7);
   }
+  const pr=designPrims(designUnit(c));
+  if(state.dims==="off"){ pr.texts=[]; pr.lines=pr.lines.filter(l=>l.kind!=="dim"); }
+  drawDesign(g, pr, 0.55, null);
   for(const h of p.heads){
     g.beginPath(); g.arc(h.x,h.y,10,0,7); g.strokeStyle="#b5721a"; g.lineWidth=3; g.stroke();
     g.beginPath(); g.moveTo(h.x-10,h.y); g.lineTo(h.x+10,h.y); g.moveTo(h.x,h.y-10); g.lineTo(h.x,h.y+10); g.stroke();
@@ -123,14 +126,19 @@ async function exportPdf(){
       const idx = parseInt(k,10)-1;
       if(idx<0 || idx>=out.getPageCount()) continue;
       const rooms=pg.rooms||[], heads=pg.heads||[], measures=pg.measures||[];
-      if(!rooms.length && !measures.length && !heads.length) continue;
+      if(!rooms.length && !measures.length && !heads.length && !(pg.pipes||[]).length) continue;
 
       const jsPage = await state.pdf.getPage(idx+1);
       const base = jsPage.getViewport({scale:1});
       const rs = Math.min(6, 3400/Math.max(base.width, base.height));
       const vp = jsPage.getViewport({scale:rs});
       const P = q => { const t = vp.convertToPdfPoint(q.x, q.y); return {x:t[0], y:t[1]}; };
-      const page = out.getPage(idx);
+      /* Annotations sit above everything on the page, and some plans are
+         pasted in as one. There, the marks go into an annotation of their
+         own, last, or the plan would hide them. */
+      const target = out.getPage(idx), covered = (target.node.Annots()?.size()||0) > 0;
+      const page = covered ? out.addPage() : target;
+      if(covered){ const m=target.getMediaBox(); page.setMediaBox(m.x, m.y, m.width, m.height); }
 
       const sheet = Math.max(base.width, base.height);
       const LW  = Math.max(0.5, sheet/2000);
@@ -164,7 +172,7 @@ async function exportPdf(){
       if(state.dims!=="off"){
         const saved=state.pageNum; state.pageNum=idx+1;
         for(const room of [...rooms, openSheet()]) for(const h of heads){
-          if(h.roomId!==room.id || !isSprinkler(h)) continue;
+          if(h.roomId!==room.id || !isSprinkler(h) || ownDims(h)) continue;
           for(const d of headWallDims(h, room)){
             const col = d.isHead? COL.dimH : COL.dimW;
             line(h, d.hit, col, LW*0.8, d.isHead? undefined : [3,2]);
@@ -173,6 +181,17 @@ async function exportPdf(){
           }
         }
         state.pageNum=saved;
+      }
+
+      {
+        const saved=state.pageNum; state.pageNum=idx+1;
+        const pr=designPrims(designUnit(vp)); state.pageNum=saved;
+        const red=rgb(0.88,0.13,0.13), dimC=rgb(0.76,0.09,0.36), dimsOn=state.dims!=="off";
+        for(const l of pr.lines){
+          if(l.kind==="dim" && !dimsOn) continue;
+          for(let i=1;i<l.pts.length;i++) line(l.pts[i-1], l.pts[i], l.kind==="dim"?dimC:red, LW*(l.kind==="dim"?0.7:l.kind==="pipe"?2.2:1.7));
+        }
+        if(dimsOn) for(const t of pr.texts) boxedText(t.txt, t, FS, dimC, false);
       }
 
       const hexRgb = hx => { const n=parseInt(hx.slice(1),16); return rgb(((n>>16)&255)/255, ((n>>8)&255)/255, (n&255)/255); };
@@ -191,6 +210,7 @@ async function exportPdf(){
           if(d.fill) page.drawCircle({x:c.x, y:c.y, size:r, color:col});
           else page.drawCircle({x:c.x, y:c.y, size:r, borderColor:col, borderWidth:lw});
         }
+        if(d.cross && !d.fill) for(const s of [1,-1]) page.drawLine({start:{x:c.x-r*0.7,y:c.y-s*r*0.7}, end:{x:c.x+r*0.7,y:c.y+s*r*0.7}, thickness:lw, color:col});
         if(d.dot && !d.fill) page.drawCircle({x:c.x, y:c.y, size:r*0.34, color:col});
         if(d.letter) page.drawText(d.letter, {x:c.x+r*0.8, y:c.y+r*0.45, size:r*0.9, font, color:hexRgb("#2f6fd0")});
       };
@@ -244,6 +264,14 @@ async function exportPdf(){
         const txt = mm ? Math.round(px*mm).toLocaleString("en-US")+" mm" : Math.round(px)+" px";
         const a=ms.pts[ms.pts.length-2], b=ms.pts[ms.pts.length-1];
         boxedText(txt, {x:(a.x+b.x)/2, y:(a.y+b.y)/2}, FS, COL.meas, false);
+      }
+      if(covered){
+        const form = await out.embedPage(page);
+        await form.embed();
+        const m = target.getMediaBox();
+        target.node.addAnnot(out.context.register(out.context.obj({
+          Type:"Annot", Subtype:"Stamp", F:4, Rect:[m.x, m.y, m.x+m.width, m.y+m.height], AP:{N:form.ref}})));
+        out.removePage(out.getPageCount()-1);
       }
       pagesDone++;
     }

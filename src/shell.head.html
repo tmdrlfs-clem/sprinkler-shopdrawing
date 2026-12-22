@@ -77,6 +77,15 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tool svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .tool:hover{color:var(--text);background:var(--panel2)}
 .tool.on{color:var(--brass);background:#2a2318;border-color:#4a3a1c}
+.subtools{width:158px;flex:none;background:var(--panel);border-right:1px solid var(--edge);padding:10px 8px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.subtools h4{margin:0 2px 6px;font-size:11px;font-weight:600;color:var(--dim)}
+.subtools button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;background:none;border:1px solid var(--edge);border-radius:5px;color:var(--dim);font:inherit;font-size:11.5px;cursor:pointer}
+.subtools button svg{width:58px;height:29px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.subtools button:hover{color:var(--text);background:var(--panel2)}
+.subtools button.on{color:var(--brass);background:#2a2318;border-color:#d9a441}
+.subtools label{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--dim);padding:3px 2px 7px;line-height:1.3}
+.subtools label input[type=checkbox]{flex:none;margin:0}
+.subtools label.num{flex-wrap:wrap}.subtools label.num input{width:64px}
 .tools hr{border:0;border-top:1px solid var(--edge);margin:6px 4px}
 
 .stage{flex:1;position:relative;min-width:0;background:#0f1113;overflow:hidden}
@@ -255,14 +264,25 @@ dialog p{color:var(--dim);margin:0 0 14px}
       <button class="tool" data-mode="vertex" data-rooms title="Edit vertices (E)">
         <svg viewBox="0 0 24 24"><path d="M5 19l6-14 8 8z"/><circle cx="5" cy="19" r="2"/><circle cx="11" cy="5" r="2"/><circle cx="19" cy="13" r="2"/></svg>Vertex</button>
       <hr data-rooms>
-      <button class="tool" data-mode="head" title="Edit heads (H)">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Heads</button>
+      <button class="tool" id="designBtn" title="Sprinkler design tools (H)">
+        <svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="3.5"/><path d="M3 18h18"/><path d="M9.5 9.5C13 11 14 14 14 18"/></svg>Sprinkler design</button>
       <button class="tool" data-mode="tile" data-rooms title="Pick a ceiling tile corner (T)">
         <svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>Tile</button>
       <button class="tool" data-mode="obst" title="Mark an obstruction (B)">
         <svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z" stroke-dasharray="3 2"/><path d="M5 5l14 14M19 5L5 19"/></svg>Obstruct</button>
       <button class="tool" data-mode="origin" title="Set coordinate origin (O)">
         <svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="3"/></svg>Origin</button>
+    </nav>
+    <nav class="subtools" id="subtools" hidden>
+      <h4>Sprinkler design</h4>
+      <button data-mode="head" title="H"><svg viewBox="0 0 48 24"><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M19 12h23M42 6v12M23 9l-4 3 4 3M38 9l4 3-4 3"/></svg>Head</button>
+      <label><input type="checkbox" data-opt="measHead"> Measure to walls</label>
+      <button data-mode="flexi" title="X"><svg viewBox="0 0 48 24"><path d="M3 20h42"/><circle cx="14" cy="7" r="4"/><circle cx="14" cy="7" r="1.2" fill="currentColor"/><path d="M18 8c7 1 10 5 10 12"/></svg>Head on flexi hose</button>
+      <button data-mode="onpipe" title="J"><svg viewBox="0 0 48 24"><path d="M3 12h42"/><circle cx="14" cy="12" r="5"/><path d="M10.500 8.500l7 7M17.500 8.500l-7 7"/><circle cx="35" cy="12" r="5"/><path d="M31.500 8.500l7 7M38.500 8.500l-7 7"/></svg>Head on pipe</button>
+      <button data-mode="pipe" title="P"><svg viewBox="0 0 48 24"><path d="M24 2v20M24 9L9 5M24 17l13-6"/><circle cx="7" cy="5" r="3"/><circle cx="39" cy="10" r="3"/></svg>Pipe</button>
+      <label><input type="checkbox" data-opt="autoFlexi"> Connect heads by flexi as I draw</label>
+      <label><input type="checkbox" data-opt="measPipe"> Measure along pipes</label>
+      <label class="num">Flexi reach <input type="number" id="dReach" min="100" step="100"> mm</label>
     </nav>
 
     <main class="stage" id="stage">
@@ -291,7 +311,7 @@ dialog p{color:var(--dim);margin:0 0 14px}
         <ol>
           <li>Set the scale. If the drawing says 1:50 or 1:100 it is picked up automatically; otherwise click two ends of a known dimension.</li>
           <li>Measure anything with the length tool. It snaps to the drawing&rsquo;s own lines, corners and intersections.</li>
-          <li>Pick the Heads tool and click where each head goes. Drag to move one, Alt+click to delete it.</li>
+          <li>Open Sprinkler design on the left and pick a tool: heads measured to the walls, heads on a flexi or on a pipe, or a pipe that connects heads as you draw it.</li>
           <li>Save PDF writes the heads, dimensions and legend onto the drawing.</li>
         </ol>
       </div>

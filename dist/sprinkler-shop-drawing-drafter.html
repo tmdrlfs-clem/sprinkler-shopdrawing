@@ -77,6 +77,15 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tool svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .tool:hover{color:var(--text);background:var(--panel2)}
 .tool.on{color:var(--brass);background:#2a2318;border-color:#4a3a1c}
+.subtools{width:158px;flex:none;background:var(--panel);border-right:1px solid var(--edge);padding:10px 8px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.subtools h4{margin:0 2px 6px;font-size:11px;font-weight:600;color:var(--dim)}
+.subtools button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;background:none;border:1px solid var(--edge);border-radius:5px;color:var(--dim);font:inherit;font-size:11.5px;cursor:pointer}
+.subtools button svg{width:58px;height:29px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.subtools button:hover{color:var(--text);background:var(--panel2)}
+.subtools button.on{color:var(--brass);background:#2a2318;border-color:#d9a441}
+.subtools label{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--dim);padding:3px 2px 7px;line-height:1.3}
+.subtools label input[type=checkbox]{flex:none;margin:0}
+.subtools label.num{flex-wrap:wrap}.subtools label.num input{width:64px}
 .tools hr{border:0;border-top:1px solid var(--edge);margin:6px 4px}
 
 .stage{flex:1;position:relative;min-width:0;background:#0f1113;overflow:hidden}
@@ -255,14 +264,25 @@ dialog p{color:var(--dim);margin:0 0 14px}
       <button class="tool" data-mode="vertex" data-rooms title="Edit vertices (E)">
         <svg viewBox="0 0 24 24"><path d="M5 19l6-14 8 8z"/><circle cx="5" cy="19" r="2"/><circle cx="11" cy="5" r="2"/><circle cx="19" cy="13" r="2"/></svg>Vertex</button>
       <hr data-rooms>
-      <button class="tool" data-mode="head" title="Edit heads (H)">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Heads</button>
+      <button class="tool" id="designBtn" title="Sprinkler design tools (H)">
+        <svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="3.5"/><path d="M3 18h18"/><path d="M9.5 9.5C13 11 14 14 14 18"/></svg>Sprinkler design</button>
       <button class="tool" data-mode="tile" data-rooms title="Pick a ceiling tile corner (T)">
         <svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>Tile</button>
       <button class="tool" data-mode="obst" title="Mark an obstruction (B)">
         <svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z" stroke-dasharray="3 2"/><path d="M5 5l14 14M19 5L5 19"/></svg>Obstruct</button>
       <button class="tool" data-mode="origin" title="Set coordinate origin (O)">
         <svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="3"/></svg>Origin</button>
+    </nav>
+    <nav class="subtools" id="subtools" hidden>
+      <h4>Sprinkler design</h4>
+      <button data-mode="head" title="H"><svg viewBox="0 0 48 24"><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M19 12h23M42 6v12M23 9l-4 3 4 3M38 9l4 3-4 3"/></svg>Head</button>
+      <label><input type="checkbox" data-opt="measHead"> Measure to walls</label>
+      <button data-mode="flexi" title="X"><svg viewBox="0 0 48 24"><path d="M3 20h42"/><circle cx="14" cy="7" r="4"/><circle cx="14" cy="7" r="1.2" fill="currentColor"/><path d="M18 8c7 1 10 5 10 12"/></svg>Head on flexi hose</button>
+      <button data-mode="onpipe" title="J"><svg viewBox="0 0 48 24"><path d="M3 12h42"/><circle cx="14" cy="12" r="5"/><path d="M10.500 8.500l7 7M17.500 8.500l-7 7"/><circle cx="35" cy="12" r="5"/><path d="M31.500 8.500l7 7M38.500 8.500l-7 7"/></svg>Head on pipe</button>
+      <button data-mode="pipe" title="P"><svg viewBox="0 0 48 24"><path d="M24 2v20M24 9L9 5M24 17l13-6"/><circle cx="7" cy="5" r="3"/><circle cx="39" cy="10" r="3"/></svg>Pipe</button>
+      <label><input type="checkbox" data-opt="autoFlexi"> Connect heads by flexi as I draw</label>
+      <label><input type="checkbox" data-opt="measPipe"> Measure along pipes</label>
+      <label class="num">Flexi reach <input type="number" id="dReach" min="100" step="100"> mm</label>
     </nav>
 
     <main class="stage" id="stage">
@@ -291,7 +311,7 @@ dialog p{color:var(--dim);margin:0 0 14px}
         <ol>
           <li>Set the scale. If the drawing says 1:50 or 1:100 it is picked up automatically; otherwise click two ends of a known dimension.</li>
           <li>Measure anything with the length tool. It snaps to the drawing&rsquo;s own lines, corners and intersections.</li>
-          <li>Pick the Heads tool and click where each head goes. Drag to move one, Alt+click to delete it.</li>
+          <li>Open Sprinkler design on the left and pick a tool: heads measured to the walls, heads on a flexi or on a pipe, or a pipe that connects heads as you draw it.</li>
           <li>Save PDF writes the heads, dimensions and legend onto the drawing.</li>
         </ol>
       </div>
@@ -404,7 +424,7 @@ const DEFAULT_DEVICES = {
     shape:"circle", dot:true, fill:false, letter:"C", color:"#e4573d"},
   "sp-exposed": {group:"Sprinkler", label:"Direct on exposed pipework", k:80,
     desc:"SPRINKLER HEAD DIRECT ON PIPEWORK EXPOSED. VICTAULIC V2708 15MM SSP QR 68DEG C BRASS.",
-    shape:"circle", dot:false, fill:false, letter:"", color:"#e4573d"},
+    shape:"circle", cross:true, dot:false, fill:false, letter:"", color:"#e4573d"},
   "sp-existing": {group:"Sprinkler", label:"Existing, in ceiling space", k:80,
     desc:"SPRINKLER HEAD DIRECT ON PIPE INSIDE THE CEILING SPACE. VICTAULIC V2707 15MM SSP SR 68DEG C BRASS. THESE ARE EXISTING.",
     shape:"circle", dot:false, fill:true, letter:"", color:"#e4573d"},
@@ -454,7 +474,8 @@ const state = {
   view:{zoom:1, tx:0, ty:0},
   mode:"pan",
   doc:{ name:"", rules:structuredClone(DEFAULT_RULES), devices:structuredClone(DEFAULT_DEVICES), pages:{} },
-  selRoom:null, selHead:null,
+  selRoom:null, selHead:null, selPipe:null,
+  pdraft:null,               // pipe being drawn
   draft:null,                // polygon being drawn
   mdraft:null,               // measurement being drawn
   selMeasure:null,
@@ -487,7 +508,7 @@ function undoDoc(){
   if(!UNDO.length){ toast("Nothing to undo."); return; }
   const u=UNDO.pop();
   state.doc.pages = u.pages;
-  state.selRoom = u.sel; state.selMeasure = u.selM; state.selHead=null;
+  state.selRoom = u.sel; state.selMeasure = u.selM; state.selHead=state.selPipe=null;
   RECT_CACHE.clear(); SAMPLE_CACHE.clear(); ANGLE_CACHE.clear(); TILE_CACHE.clear(); MASK.key=null;
   save(); syncPanels(); draw();
   toast("Undone.");
@@ -495,12 +516,13 @@ function undoDoc(){
 
 function page(){
   const k = String(state.pageNum);
-  if(!state.doc.pages[k]) state.doc.pages[k] = {scale:null, scaleSource:null, origin:null, rooms:[], heads:[], measures:[], obstacles:[]};
+  if(!state.doc.pages[k]) state.doc.pages[k] = {scale:null, scaleSource:null, origin:null, rooms:[], heads:[], measures:[], obstacles:[], pipes:[]};
   const pg = state.doc.pages[k];
   if(!pg.measures) pg.measures = [];          // older saved files
   if(!pg.rooms) pg.rooms = [];
   if(!pg.heads) pg.heads = [];
   if(!pg.obstacles) pg.obstacles = [];
+  if(!pg.pipes) pg.pipes = [];
   return pg;
 }
 
@@ -2359,6 +2381,205 @@ function fillBar(show){
 }
 
 /* ══════════════════════════════════════════════════════════════
+   Sprinkler design: pipes, flexi hoses, and the measurements on them
+   A pipe is a run of points. A head on a pipe is held by its distance
+   along it (h.s); a head on a flexi stays where it was put and the hose
+   runs to a tap on the pipe, the nearest point unless the designer slid
+   it (h.tap). Everything drawn comes out of designPrims, so the screen,
+   the PDF and the PNG cannot disagree.
+   ══════════════════════════════════════════════════════════════ */
+
+const DESIGN_DEFAULTS = {measHead:true, measPipe:true, autoFlexi:true, reachMm:2500, pipeHeadType:"sp-exposed"};
+function design(){ return state.doc.design = {...DESIGN_DEFAULTS, ...state.doc.design}; }
+function reachPx(){ const mm=mmPerPx(); return mm ? design().reachMm/mm : 150; }
+
+function pipeLen(pts){
+  let d=0; for(let i=1;i<pts.length;i++) d+=Math.hypot(pts[i].x-pts[i-1].x, pts[i].y-pts[i-1].y);
+  return d;
+}
+function pipeAt(pts, s){
+  let left=Math.max(0, s);
+  for(let i=1;i<pts.length;i++){
+    const a=pts[i-1], b=pts[i], L=Math.hypot(b.x-a.x,b.y-a.y);
+    if(left<=L || i===pts.length-1){
+      const f=L? Math.min(1, left/L) : 0;
+      return {x:a.x+(b.x-a.x)*f, y:a.y+(b.y-a.y)*f, dx:L?(b.x-a.x)/L:1, dy:L?(b.y-a.y)/L:0};
+    }
+    left-=L;
+  }
+  return {x:pts[0].x, y:pts[0].y, dx:1, dy:0};
+}
+function nearestOnPipe(p, pts){
+  let best=null, run=0;
+  for(let i=1;i<pts.length;i++){
+    const a=pts[i-1], b=pts[i], dx=b.x-a.x, dy=b.y-a.y, L2=dx*dx+dy*dy, L=Math.sqrt(L2);
+    const f=L2? Math.max(0, Math.min(1, ((p.x-a.x)*dx+(p.y-a.y)*dy)/L2)) : 0;
+    const x=a.x+dx*f, y=a.y+dy*f, d=Math.hypot(p.x-x,p.y-y);
+    if(!best || d<best.d) best={d, x, y, s:run+L*f};
+    run+=L;
+  }
+  return best;
+}
+function nearestPipe(p, maxD){
+  let best=null;
+  for(const pipe of page().pipes){
+    const n=nearestOnPipe(p, pipe.pts);
+    if(n && n.d<=maxD && (!best || n.d<best.d)) best={...n, pipe};
+  }
+  return best;
+}
+
+function tapOf(h, pts){
+  if(h.conn==="on") return h.s||0;
+  return h.tap!=null ? Math.min(h.tap, pipeLen(pts)) : nearestOnPipe(h, pts).s;
+}
+/* The hose leaves the pipe square and bends to the head. */
+function flexiCurve(h, pts){
+  const t=pipeAt(pts, tapOf(h, pts));
+  const vx=h.x-t.x, vy=h.y-t.y, d=Math.hypot(vx,vy);
+  if(d<1) return [{x:t.x,y:t.y},{x:h.x,y:h.y}];
+  const side = (-t.dy*vx + t.dx*vy)>=0 ? 1 : -1;
+  const across=Math.abs(-t.dy*vx + t.dx*vy), along=t.dx*vx+t.dy*vy;
+  let c={x:t.x-t.dy*side*across, y:t.y+t.dx*side*across};
+  // straight out from the pipe there is no bend to draw, so bow it a little
+  if(Math.abs(along)<d*0.2) c={x:t.x+vx*0.5+t.dx*d*0.18, y:t.y+vy*0.5+t.dy*d*0.18};
+  const out=[];
+  for(let i=0;i<=12;i++){ const u=i/12, v=1-u;
+    out.push({x:v*v*t.x+2*v*u*c.x+u*u*h.x, y:v*v*t.y+2*v*u*c.y+u*u*h.y}); }
+  return out;
+}
+
+/* Heads a pipe drawn this way would pick up: any not already on a pipe,
+   within reach. */
+function headsToJoin(pts){
+  if(pts.length<2) return [];
+  const r=reachPx();
+  return page().heads.filter(h=>isSprinkler(h) && !h.pipeId && nearestOnPipe(h, pts).d<=r);
+}
+function joinHead(h, pipe){
+  const n=nearestOnPipe(h, pipe.pts), mm=mmPerPx();
+  h.pipeId=pipe.id; h.tap=null;
+  // a head the pipe runs straight through sits on it, there is no hose
+  if(n.d <= (mm ? 100/mm : 6)){ h.conn="on"; h.s=n.s; h.x=n.x; h.y=n.y; }
+  else h.conn="flexi";
+}
+function pipeMoved(pipe){
+  for(const h of page().heads) if(h.pipeId===pipe.id && h.conn==="on"){
+    h.s=Math.min(h.s||0, pipeLen(pipe.pts));
+    const q=pipeAt(pipe.pts, h.s); h.x=q.x; h.y=q.y;
+  }
+}
+function headMoved(h){
+  const pipe=h.conn==="on" && page().pipes.find(p=>p.id===h.pipeId);
+  if(pipe){ const n=nearestOnPipe(h, pipe.pts); h.s=n.s; h.x=n.x; h.y=n.y; }
+}
+function dropPipe(id){
+  const p=page();
+  p.pipes=p.pipes.filter(x=>x.id!==id);
+  for(const h of p.heads) if(h.pipeId===id){ delete h.pipeId; delete h.conn; delete h.s; delete h.tap; }
+}
+
+/* Lengths along a pipe: tap to tap, broken at every bend so each figure is
+   a straight one. The free end is included when it is long enough to matter. */
+function pipeStations(pipe){
+  const mm=mmPerPx()||1, pts=pipe.pts, L=pipeLen(pts);
+  const taps=page().heads.filter(h=>h.pipeId===pipe.id).map(h=>tapOf(h, pts));
+  const bends=[]; let run=0;
+  for(let i=1;i<pts.length-1;i++){ run+=Math.hypot(pts[i].x-pts[i-1].x, pts[i].y-pts[i-1].y); bends.push(run); }
+  let st=[...taps, ...bends].sort((a,b)=>a-b);
+  const end=500/mm;
+  if(!st.length || st[0]>=end) st.unshift(0);
+  if(L-st[st.length-1]>=end) st.push(L);
+  return st.filter((s,i)=>!i || s-st[i-1] > 50/mm);
+}
+
+/* Walls, read from the picture of the drawing rather than its vectors, since
+   some sheets carry the plan as an image. map is {w,h,dark}, dark[i]=1 for a
+   dark pixel. Going out from the head, a wall is a long line square to the
+   way we are looking that is either thick or has a twin close behind it.
+   A light, a label or a door leaf is too short; a ceiling grid line is long
+   but thin and alone. This is a first guess: every end can be dragged. */
+const WALL = {runMm:900, solidMm:35, twinMm:[60,320], maxMm:6000};
+function wallAhead(map, p, dx, dy, mm){
+  const {w,h,dark}=map, at=(x,y)=> x>=0&&y>=0&&x<w&&y<h && dark[y*w+x];
+  const X=Math.round(p.x), Y=Math.round(p.y), px=dy?1:0, py=dx?1:0;
+  const need=Math.max(4, WALL.runMm/mm), max=WALL.maxMm/mm;
+  const runAt=t=>{
+    const x=X+dx*t, y=Y+dy*t;
+    if(!at(x,y)) return 0;
+    let n=1;
+    for(const s of [1,-1]) for(let k=1, miss=0; k<need*1.2 && miss<=1; k++){
+      if(at(x+px*k*s, y+py*k*s)){ n+=1+miss; miss=0; } else miss++;
+    }
+    return n;
+  };
+  const isLong=t=>runAt(t)>=need;
+  for(let t=Math.ceil(100/mm); t<max; t++){
+    if(!isLong(t)) continue;
+    let e=t; while(isLong(e+1)) e++;
+    if((e-t+1)*mm>=WALL.solidMm) return t;
+    for(let q=e+2; (q-t)*mm<=WALL.twinMm[1]; q++) if((q-t)*mm>=WALL.twinMm[0] && isLong(q)) return t;
+    t=e;
+  }
+  return null;
+}
+/* One measurement each way, to the nearer wall. The wall's own position is
+   kept, so moving the head changes the figure and not the wall. */
+function wallMeasures(map, p, mm){
+  const out=[];
+  for(const [axis,dx,dy] of [["x",1,0],["y",0,1]]){
+    const a=wallAhead(map,p,dx,dy,mm), b=wallAhead(map,p,-dx,-dy,mm);
+    if(a===null && b===null) continue;
+    const t = b===null || (a!==null && a<=b) ? a : -b;
+    out.push({axis, at:Math.round(axis==="x"?p.x:p.y)+t});
+  }
+  return out;
+}
+const measEnd = (h,m) => m.axis==="x" ? {x:m.at, y:h.y} : {x:h.x, y:m.at};
+
+/* Heads from this tool set carry their own measurements; older loose heads
+   are still dimensioned to each other. */
+const ownDims = h => Array.isArray(h.meas) || !!h.pipeId;
+
+/* What to draw for a page, in render pixels. u is the size of a dimension
+   offset and arrow. draft is a pipe being drawn, so the hoses show as it
+   grows. */
+function designPrims(u, draft){
+  const pg=page(), D=design(), mm=mmPerPx(), prims={lines:[], texts:[]};
+  const line=(pts,kind,extra)=>prims.lines.push({pts,kind,...extra});
+  const txt=px=> mm ? Math.round(px*mm).toLocaleString("en-US") : px.toFixed(0)+"px";
+  const dim=(a,b,vx,vy)=>{
+    const L=Math.hypot(b.x-a.x,b.y-a.y); if(L<1) return;
+    const ux=(b.x-a.x)/L, uy=(b.y-a.y)/L, k=Math.min(u*0.45, L/3);
+    line([a,b],"dim");
+    for(const [q,s] of [[a,1],[b,-1]])
+      line([{x:q.x+s*ux*k-uy*k*0.4,y:q.y+s*uy*k+ux*k*0.4}, q, {x:q.x+s*ux*k+uy*k*0.4,y:q.y+s*uy*k-ux*k*0.4}],"dim");
+    prims.texts.push({x:(a.x+b.x)/2, y:(a.y+b.y)/2, txt:txt(L), len:L, vert:Math.abs(uy)>Math.abs(ux)});
+  };
+  const pipes = draft && draft.length>1 ? [...pg.pipes, {id:null, pts:draft}] : pg.pipes;
+  for(const pipe of pipes){
+    line(pipe.pts,"pipe",{id:pipe.id});
+    const joined = pipe.id ? pg.heads.filter(h=>h.pipeId===pipe.id)
+      : D.autoFlexi ? headsToJoin(draft).map(h=>({x:h.x, y:h.y, conn:"flexi"})) : [];
+    for(const h of joined) if(h.conn==="flexi") line(flexiCurve(h, pipe.pts),"flexi");
+    if(!D.measPipe || !pipe.id) continue;
+    const st=pipeStations(pipe);
+    for(let i=1;i<st.length;i++){
+      const m=pipeAt(pipe.pts,(st[i]+st[i-1])/2);
+      let nx=m.dy, ny=-m.dx; if(ny>1e-6 || (Math.abs(ny)<=1e-6 && nx>0)){ nx=-nx; ny=-ny; }     // above, or left of an upright run
+      const a=pipeAt(pipe.pts,st[i-1]), b=pipeAt(pipe.pts,st[i]), o=u*1.7;
+      const A={x:a.x+nx*o,y:a.y+ny*o}, B={x:b.x+nx*o,y:b.y+ny*o};
+      line([{x:a.x+nx*u*0.7,y:a.y+ny*u*0.7},{x:a.x+nx*o*1.15,y:a.y+ny*o*1.15}],"dim");
+      line([{x:b.x+nx*u*0.7,y:b.y+ny*u*0.7},{x:b.x+nx*o*1.15,y:b.y+ny*o*1.15}],"dim");
+      dim(A,B);
+    }
+  }
+  if(D.measHead) for(const h of pg.heads) for(const m of h.meas||[]) dim({x:h.x,y:h.y}, measEnd(h,m));
+  return prims;
+}
+
+
+/* ══════════════════════════════════════════════════════════════
    4. Compliance checks
    ══════════════════════════════════════════════════════════════ */
 
@@ -2530,9 +2751,9 @@ async function readMarks(bytes){
 }
 
 function marksSummary(doc){
-  const n = {head:0, measurement:0, obstruction:0, room:0};
+  const n = {head:0, pipe:0, measurement:0, obstruction:0, room:0};
   for(const pg of Object.values(doc.pages||{})){
-    n.head += (pg.heads||[]).length; n.measurement += (pg.measures||[]).length;
+    n.head += (pg.heads||[]).length; n.pipe += (pg.pipes||[]).length; n.measurement += (pg.measures||[]).length;
     n.obstruction += (pg.obstacles||[]).length; n.room += (pg.rooms||[]).length;
   }
   return Object.entries(n).filter(([,v])=>v).map(([k,v])=>`${v} ${k}${v>1?"s":""}`).join(", ");
@@ -2579,6 +2800,7 @@ async function renderPage(){
   state.pdfCanvas = c;
   state.pageSizePt = {w:base.width, h:base.height};
   state.selRoom = state.selHead = state.selMeasure = null;
+  state.selPipe = state.pdraft = null;
   state.draft = state.mdraft = null; state.calib=null;
 
   extractVectors(pg, vp);                       // runs in the background
@@ -2841,6 +3063,8 @@ function draw(){
     ctx.restore();
   }
 
+  renderDesign();
+
   // heads
   const violating = new Set();
   for(const room of p.rooms){
@@ -2963,13 +3187,13 @@ function draw(){
   if(state.dims!=="off"){
     for(const room of [...p.rooms, openSheet()]){
       if(!(state.dims==="all" || (room.id && state.selRoom===room.id))) continue;
-      for(const h of p.heads) if(h.roomId===room.id && h.id!==state.selHead && isSprinkler(h)) drawHeadDims(h, room, false);
+      for(const h of p.heads) if(h.roomId===room.id && h.id!==state.selHead && isSprinkler(h) && !ownDims(h)) drawHeadDims(h, room, false);
     }
   }
   if(state.selHead){
     const h=p.heads.find(x=>x.id===state.selHead);
     const room=h && (p.rooms.find(r=>r.id===h.roomId) || openSheet());
-    if(h && isSprinkler(h)){ drawHeadCoverage(h, room); drawHeadDims(h, room, true); }
+    if(h && isSprinkler(h)){ drawHeadCoverage(h, room); if(!ownDims(h)) drawHeadDims(h, room, true); }
   }
 
   // two-point scale in progress
@@ -3170,6 +3394,7 @@ function drawDeviceSymbol(g, x, y, r, d, opts){
   else if(d.shape==="diamond"){ g.moveTo(x,y-r); g.lineTo(x+r,y); g.lineTo(x,y+r); g.lineTo(x-r,y); g.closePath(); }
   else g.arc(x,y,r,0,7);
   if(d.fill) g.fill(); else { if(opts.bg){ g.fillStyle=opts.bg; g.fill(); g.fillStyle=col; } g.stroke(); }
+  if(d.cross && !d.fill){ const k=r*0.7; g.beginPath(); g.moveTo(x-k,y-k); g.lineTo(x+k,y+k); g.moveTo(x+k,y-k); g.lineTo(x-k,y+k); g.stroke(); }
   if(d.dot && !d.fill){ g.beginPath(); g.arc(x,y,r*0.34,0,7); g.fill(); }
   if(d.letter){
     const fs = r*(d.letter.length>1?0.85:1.05);
@@ -3297,6 +3522,188 @@ function updateLenCell(){
 }
 
 /* ══════════════════════════════════════════════════════════════
+   Sprinkler design tools: placing, drawing and dragging
+   ══════════════════════════════════════════════════════════════ */
+
+const DESIGN_MODES = ["head","flexi","onpipe","pipe"];
+const DCOL = {pipe:"#e02020", flexi:"#e02020", dim:"#c2185b"};
+const designUnit = c => Math.max(c.width, c.height)/170;
+
+let DARK={src:null};
+function darkMap(){
+  const c=state.pdfCanvas;
+  if(DARK.src!==c){
+    const w=c.width, h=c.height, d=c.getContext("2d",{willReadFrequently:true}).getImageData(0,0,w,h).data;
+    const dark=new Uint8Array(w*h);
+    for(let i=0,o=0;i<w*h;i++,o+=4) dark[i] = d[o+3]>16 && d[o]*0.299+d[o+1]*0.587+d[o+2]*0.114 < 140 ? 1 : 0;
+    DARK={src:c, w, h, dark};
+  }
+  return DARK;
+}
+function measureHead(h){ h.meas = mmPerPx() ? wallMeasures(darkMap(), h, mmPerPx()) : []; }
+
+/* g is a canvas already scaled so that one unit is a render pixel; z is how
+   many device pixels that is, to keep line weights steady while zooming. */
+function drawDesign(g, prims, z, selPipe){
+  g.save(); g.lineCap="round"; g.lineJoin="round";
+  for(const l of prims.lines){
+    g.strokeStyle = l.id && l.id===selPipe ? "#ffffff" : DCOL[l.kind];
+    if(l.id && l.id===selPipe){ g.lineWidth=5/z; g.strokeStyle="#d9a441"; stroke(l); g.strokeStyle=DCOL.pipe; }
+    g.lineWidth=(l.kind==="dim"?1.1:l.kind==="pipe"?2.4:2)/z;
+    stroke(l);
+  }
+  g.font=`600 ${11/z}px 'IBM Plex Mono', monospace`; g.textAlign="center"; g.textBaseline="middle";
+  for(const t of prims.texts){
+    const w=g.measureText(t.txt).width+6/z;
+    if(!t.vert && t.len<w*0.6) continue;
+    g.fillStyle="rgba(255,255,255,.92)"; g.fillRect(t.x-w/2, t.y-7/z, w, 14/z);
+    g.fillStyle=DCOL.dim; g.fillText(t.txt, t.x, t.y);
+  }
+  g.restore();
+  function stroke(l){ g.beginPath(); l.pts.forEach((q,i)=> i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)); g.stroke(); }
+}
+function designDraft(){
+  if(!state.pdraft) return null;
+  const pts=[...state.pdraft];
+  if(state.cursor) pts.push(orthoSnap(toWorld(state.cursor), pts[pts.length-1]));
+  return pts;
+}
+function renderDesign(){
+  const v=state.view, dpr=window.devicePixelRatio||1, d=design();
+  const prims=designPrims(designUnit(state.pdfCanvas), designDraft());
+  if(state.dims==="off"){ prims.texts=[]; prims.lines=prims.lines.filter(l=>l.kind!=="dim"); }
+  ctx.save(); ctx.setTransform(dpr*v.zoom,0,0,dpr*v.zoom,dpr*v.tx,dpr*v.ty);
+  drawDesign(ctx, prims, v.zoom, state.selPipe);
+  ctx.restore();
+
+  const dot=(p,fill)=>{ const q=toScreen(p); ctx.beginPath(); ctx.arc(q.x,q.y,4.5,0,7); ctx.fillStyle=fill; ctx.fill(); ctx.strokeStyle="#fff"; ctx.lineWidth=1.2; ctx.stroke(); };
+  const pipe=page().pipes.find(p=>p.id===state.selPipe);
+  if(pipe) pipe.pts.forEach(q=>dot(q,"#d9a441"));
+  const h=page().heads.find(x=>x.id===state.selHead);
+  if(h && d.measHead && state.dims!=="off") for(const m of h.meas||[]) dot(measEnd(h,m), DCOL.dim);
+  const hp=h && h.conn==="flexi" && page().pipes.find(p=>p.id===h.pipeId);
+  if(hp) dot(pipeAt(hp.pts, tapOf(h,hp.pts)), DCOL.pipe);
+
+  // where the next click would land
+  if((state.mode==="flexi"||state.mode==="onpipe") && state.cursor && !state.drag){
+    const wp=toWorld(state.cursor), n=nearestPipe(wp, reachPx());
+    if(n){
+      const q=state.mode==="onpipe"? n : wp, pts=state.mode==="flexi"? flexiCurve({...wp,conn:"flexi"}, n.pipe.pts).map(toScreen) : null;
+      ctx.save(); ctx.globalAlpha=.6; ctx.strokeStyle=DCOL.pipe; ctx.lineWidth=2;
+      if(pts){ ctx.beginPath(); pts.forEach((s,i)=> i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y)); ctx.stroke(); }
+      const s=toScreen(q); ctx.beginPath(); ctx.arc(s.x,s.y,8,0,7); ctx.stroke(); ctx.restore();
+    }
+  }
+}
+
+function placeHead(wp){
+  const mode=state.mode, sheet=mode==="head" && roomAt(wp) || openSheet();
+  const h={id:uid("h_"), roomId:sheet.id, x:wp.x, y:wp.y, type:devId(sheet.headType), auto:false, locked:true};
+  if(mode!=="head"){
+    const n=nearestPipe(wp, reachPx());
+    if(!n){ toast(page().pipes.length ? "No pipe within reach. Click closer to one, or raise the reach on the left." : "Draw a pipe first, with the Pipe tool."); return; }
+    h.pipeId=n.pipe.id;
+    if(mode==="onpipe"){ h.type=devId(design().pipeHeadType); h.conn="on"; h.s=n.s; h.x=n.x; h.y=n.y; }
+    else h.conn="flexi";
+  }
+  snapshot();
+  if(mode==="head" && sheet.id===null){
+    measureHead(h);
+    if(design().measHead && !h.meas.length)
+      toast(mmPerPx()? "No wall found near this head, so it has no measurement." : "Set the scale first and the head can be measured to the walls.");
+  }
+  page().heads.push(h); state.selHead=h.id; state.selPipe=null; state.selRoom=h.roomId;
+  save(); syncPanels(); draw();
+}
+function finishPipe(){
+  const pts=(state.pdraft||[]).filter((q,i,a)=>!i || Math.hypot(q.x-a[i-1].x,q.y-a[i-1].y)>2);
+  state.pdraft=null;
+  if(pts.length<2){ draw(); return; }
+  snapshot();
+  const pipe={id:uid("p_"), pts};
+  const join=design().autoFlexi ? headsToJoin(pts) : [];
+  page().pipes.push(pipe); join.forEach(h=>joinHead(h,pipe));
+  state.selPipe=pipe.id; state.selHead=null;
+  save(); syncPanels(); draw();
+  if(join.length) toast(`${join.length} head${join.length>1?"s":""} connected.`);
+}
+function removePipe(id){
+  snapshot(); dropPipe(id); if(state.selPipe===id) state.selPipe=null;
+  save(); syncPanels(); draw();
+}
+
+/* What is under the pointer among the handles and pipes. */
+function designGrab(sp){
+  const near=p=>{ const q=toScreen(p); return Math.hypot(q.x-sp.x,q.y-sp.y)<=9; };
+  const h=page().heads.find(x=>x.id===state.selHead);
+  if(h && design().measHead && state.dims!=="off") for(const m of h.meas||[]) if(near(measEnd(h,m))) return {kind:"meas", head:h, m};
+  const hp=h && h.conn==="flexi" && page().pipes.find(p=>p.id===h.pipeId);
+  if(hp && near(pipeAt(hp.pts, tapOf(h,hp.pts)))) return {kind:"tap", head:h, pipe:hp};
+  const sel=page().pipes.find(p=>p.id===state.selPipe);
+  if(sel) for(let i=0;i<sel.pts.length;i++) if(near(sel.pts[i])) return {kind:"pipept", pipe:sel, i};
+  return null;
+}
+/* Returns true when the click was used. */
+function designDown(e, sp, wp){
+  const designing=DESIGN_MODES.includes(state.mode);
+  if(e.button!==0 || !(designing || state.mode==="pan")) return false;
+  if(state.mode==="pipe"){
+    if(!state.pdraft){
+      const n=nearestPipe(wp, 10/state.view.zoom);       // branch off a pipe already there
+      state.pdraft=[n? {x:n.x,y:n.y} : wp]; state.selPipe=state.selHead=null;
+    }else state.pdraft.push(orthoSnap(wp, state.pdraft[state.pdraft.length-1]));
+    draw(); return true;
+  }
+  const grab=designGrab(sp);
+  if(grab){
+    snapshot();
+    if(grab.kind==="meas" && e.altKey){ grab.head.meas=grab.head.meas.filter(m=>m!==grab.m); save(); syncPanels(); draw(); }
+    else state.drag=grab;
+    return true;
+  }
+  if(headAt(sp)){ state.selPipe=null; return false; }     // heads keep their own handling
+  if(state.mode==="pan"){
+    const n=nearestPipe(wp, 8/state.view.zoom);
+    if(!n){ if(state.selPipe){ state.selPipe=null; draw(); } return false; }
+    state.selPipe=n.pipe.id; state.selHead=null; syncPanels(); draw(); return true;
+  }
+  placeHead(wp); return true;
+}
+function designDrag(d, wp){
+  if(d.kind==="meas") d.m.at = d.m.axis==="x" ? wp.x : wp.y;
+  else if(d.kind==="tap") d.head.tap = nearestOnPipe(wp, d.pipe.pts).s;
+  else if(d.kind==="pipept"){ d.pipe.pts[d.i]={x:wp.x,y:wp.y}; pipeMoved(d.pipe); }
+  else return false;
+  return true;
+}
+
+/* The tool list beside the toolbar. */
+function renderSubtools(){
+  const el=document.getElementById("subtools"), on=DESIGN_MODES.includes(state.mode), D=design();
+  el.hidden=!on;
+  document.getElementById("designBtn").classList.toggle("on", on);
+  if(!on) return;
+  el.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("on", b.dataset.mode===state.mode));
+  el.querySelectorAll("[data-opt]").forEach(c=>{ c.checked=D[c.dataset.opt]; });
+  document.getElementById("dReach").value=D.reachMm;
+}
+document.getElementById("designBtn").onclick=()=>setMode(state.lastDesign||"head");
+document.getElementById("subtools").addEventListener("click", e=>{
+  const b=e.target.closest("[data-mode]"); if(b){ setMode(b.dataset.mode); syncPanels(); }
+});
+document.querySelectorAll("#subtools [data-opt]").forEach(c=>c.onchange=()=>{
+  design()[c.dataset.opt]=c.checked;
+  if(c.dataset.opt==="measHead" && c.checked && mmPerPx())
+    page().heads.forEach(h=>{ if(h.meas && !h.meas.length) measureHead(h); });
+  if(c.checked && c.dataset.opt!=="autoFlexi" && state.dims==="off"){ state.dims="all"; document.getElementById("stDims").textContent="all"; }
+  save(); syncPanels(); draw();
+});
+document.getElementById("dReach").onchange=e=>{
+  const v=parseFloat(e.target.value); design().reachMm = v>0 ? v : DESIGN_DEFAULTS.reachMm; save(); renderSubtools(); draw();
+};
+
+
+/* ══════════════════════════════════════════════════════════════
    6. Pointer and keyboard
    ══════════════════════════════════════════════════════════════ */
 
@@ -3331,6 +3738,7 @@ view.addEventListener("pointerdown", e=>{
       }
     }
   }
+  if(designDown(e, sp, wp)) return;
   if(state.mode==="pan" && e.button===0){
     const hh = headAt(sp);
     if(hh){
@@ -3433,20 +3841,13 @@ view.addEventListener("pointerdown", e=>{
       if(vi>=0){ snapshot(); state.drag={kind:"vertex", room, vi}; return; }
     }
   }
-  if(state.mode==="head"){
+  if(DESIGN_MODES.includes(state.mode)){
     const h=headAt(sp);
     if(h){
       if(e.altKey){ removeHead(h); return; }
       snapshot();
       state.selHead=h.id; state.drag={kind:"head", head:h, dx:h.x-wp.x, dy:h.y-wp.y};
       syncPanels(); draw(); return;
-    }
-    if(e.button===0){
-      const r=roomAt(wp) || openSheet();
-      snapshot();
-      const nh={id:uid("h_"), roomId:r.id, x:wp.x, y:wp.y, type:devId(r.headType), auto:false, locked:true};
-      page().heads.push(nh); state.selHead=nh.id; state.selRoom=r.id;
-      save(); syncPanels(); draw(); return;
     }
   }
   if(state.mode==="obst" && e.button===0){
@@ -3485,12 +3886,13 @@ view.addEventListener("pointermove", e=>{
   if(d){
     if(d.kind==="pan"){ state.view.tx=d.tx+(sp.x-d.sx); state.view.ty=d.ty+(sp.y-d.sy); }
     else if(d.kind==="vertex"){ d.room.polygon[d.vi]={x:wp.x,y:wp.y}; }
-    else if(d.kind==="head"){ d.head.x=wp.x+d.dx; d.head.y=wp.y+d.dy; d.head.auto=false; d.head.locked=true; }
+    else if(d.kind==="head"){ d.head.x=wp.x+d.dx; d.head.y=wp.y+d.dy; d.head.auto=false; d.head.locked=true; headMoved(d.head); }
+    else if(designDrag(d, wp)){ /* drawn below */ }
     else if(d.kind==="legend"){ const L=page().legend; L.x=wp.x+d.dx; L.y=wp.y+d.dy; }
     else if(d.kind==="obst"){ d.b=wp; }
   }
   if(state.mdraft) updateLenCell();
-  if(d || state.draft || state.calib || state.mdraft || state.snapHit) draw();
+  if(d || state.pdraft || state.mode==="flexi" || state.mode==="onpipe" || state.draft || state.calib || state.mdraft || state.snapHit) draw();
 });
 
 view.addEventListener("pointerup", ()=>{
@@ -3498,17 +3900,20 @@ view.addEventListener("pointerup", ()=>{
   const d=state.drag;
   if(d && (d.kind==="vertex")){ regenerateHeads(d.room); syncPanels(); }
   if(d && d.kind==="head"){ save(); syncPanels(); }
+  if(d && ["meas","tap","pipept"].includes(d.kind)){ save(); syncPanels(); }
   if(d && d.kind==="legend") save();
   if(d && d.kind==="obst") finishObstacle(d);
   state.drag=null; view.classList.remove("panning"); draw(); scheduleDetail();
 });
 
 view.addEventListener("dblclick", ()=>{
+  if(state.pdraft) finishPipe();
   if(state.mode==="room" && state.draft && state.draft.length>=3) finishRoom();
   if(state.mode==="measure") finishMeasure();
 });
 view.addEventListener("contextmenu", e=>{
   e.preventDefault();
+  if(state.pdraft) finishPipe();
   if(state.mode==="room" && state.draft && state.draft.length>=3) finishRoom();
   if(state.mode==="measure") finishMeasure();
 });
@@ -3548,13 +3953,15 @@ document.addEventListener("keydown", e=>{
     if(FILL.on) fillUndoStroke(); else undoDoc();
     return;
   }
-  if(k==="escape"){ state.draft=null; state.calib=null; state.mdraft=null; if(FILL.on) fillCancel(); updateLenCell(); draw(); }
+  if(k==="escape"){ state.draft=null; state.pdraft=null; state.calib=null; state.mdraft=null; if(FILL.on) fillCancel(); updateLenCell(); draw(); }
+  else if(k==="enter" && state.pdraft) finishPipe();
   else if(k==="enter" && FILL.on) fillApply(state.lastCeiling||"tile");
   else if(k==="enter" && state.mode==="room" && state.draft && state.draft.length>=3) finishRoom();
   else if(k==="enter" && state.mode==="measure") finishMeasure();
   else if(k==="delete"||k==="backspace"){
     if(state.selMeasure && state.mode==="measure"){ deleteMeasure(state.selMeasure); }
     else if(state.selHead){ const h=page().heads.find(x=>x.id===state.selHead); if(h) removeHead(h); }
+    else if(state.selPipe) removePipe(state.selPipe);
     else if(state.selRoom) deleteRoom(state.selRoom);
   }
   else if(k==="v") setMode("pan");
@@ -3564,6 +3971,9 @@ document.addEventListener("keydown", e=>{
   else if(k==="f") setMode("fill");
   else if(k==="e") setMode("vertex");
   else if(k==="h") setMode("head");
+  else if(k==="x") setMode("flexi");
+  else if(k==="j") setMode("onpipe");
+  else if(k==="p") setMode("pipe");
   else if(k==="o") setMode("origin");
   else if(k==="t") setMode("tile");
   else if(k==="b") setMode("obst");
@@ -3582,11 +3992,14 @@ function setMode(m){
   if(ROOM_MODES.includes(m) && !roomsShown()) return;
   state.mode=m;
   if(m!=="room") state.draft=null;
+  if(m!=="pipe") state.pdraft=null;
+  if(DESIGN_MODES.includes(m)) state.lastDesign=m;
   if(m!=="calibrate") state.calib=null;
   document.querySelectorAll(".tool").forEach(b=>b.classList.toggle("on", b.dataset.mode===m));
   if(m!=="measure"){ state.mdraft=null; }
   if(m!=="fill" && FILL.on) fillCancel(false);
-  view.classList.toggle("drawing", m==="room"||m==="calibrate"||m==="origin"||m==="head"||m==="measure"||m==="fill"||m==="tile"||m==="obst");
+  view.classList.toggle("drawing", m==="room"||m==="calibrate"||m==="origin"||m==="head"||m==="measure"||m==="fill"||m==="tile"||m==="obst"||DESIGN_MODES.includes(m));
+  renderSubtools();
   updateLenCell();
   const hints={
     pan:"Click a head to see its coverage and wall offsets, drag it to move. C shows every head's coverage at once",
@@ -3595,7 +4008,10 @@ function setMode(m){
     fill:"Hold to spread · Shift+drag paints over gaps · Ctrl+drag erases · Ctrl+Z undoes · Enter applies",
     room:"Click to add corners, click the first point or press Enter to close, Esc to cancel",
     vertex:"Drag the corners of the selected room",
-    head:"Click anywhere to add a head, drag to move it, Alt+click to delete",
+    head:"Click to add a head, measured to the nearest walls. Drag the end of a measurement to another wall, Alt+click it to remove",
+    flexi:"Click near a pipe to add a head on a flexi hose. Drag the red dot to slide the tap along the pipe",
+    onpipe:"Click a pipe to add a head on it",
+    pipe:"Click along the run, double-click or Enter to finish. Shift keeps it straight, Esc cancels",
     origin:"Click the point your CAD coordinates are measured from",
     tile:"Click a corner of the ceiling grid in the selected room to set it by hand",
     obst:"Drag a box over a fitting heads must keep clear of, Alt+click a box to remove it"
@@ -3604,7 +4020,7 @@ function setMode(m){
   draw();
 }
 document.getElementById("tools").addEventListener("click", e=>{
-  const b=e.target.closest(".tool"); if(b) setMode(b.dataset.mode);
+  const b=e.target.closest(".tool[data-mode]"); if(b) setMode(b.dataset.mode);
 });
 
 function finishRoom(){
@@ -3894,6 +4310,7 @@ function syncPanels(){
     sel.innerHTML=html;
   }
   sel.value=String(state.pageNum);
+  renderSubtools();
   document.getElementById("pgPrev2").disabled = state.pageNum<=1;
   document.getElementById("pgNext2").disabled = state.pageNum>=state.pageCount;
   const rooms=roomsShown();
@@ -3908,27 +4325,40 @@ function syncPanels(){
 
 function renderHeads(){
   const el=document.getElementById("paneHeads"), p=page(), a=analyseSheet();
+  const onPipe=state.mode==="onpipe";
   const sheet=openSheet(), sel=p.heads.find(h=>h.id===state.selHead);
+  const selPipe=p.pipes.find(x=>x.id===state.selPipe);
   const devOpts=(cur, only)=>Object.entries(devices()).filter(([,d])=>!only||d.group===only)
     .map(([id,d])=>`<option value="${id}" ${devId(cur)===id?"selected":""}>${only?"":esc(d.group)+" — "}${esc(d.label)}</option>`).join("");
   el.innerHTML=`
   ${p.scale?"":`<div class="banner">No scale set. Lengths and spacing checks stay empty until you set one.</div>`}
   <h3 class="sec">Placing heads</h3>
   <div class="block">
-    <div class="field"><label>Head type</label><select id="hNew">${devOpts(sheet.headType)}</select></div>
+    <div class="field"><label>${onPipe?"On-pipe head":"Head type"}</label><select id="hNew">${devOpts(onPipe?design().pipeHeadType:sheet.headType)}</select></div>
     <div class="field"><label>Hazard class</label><select id="hHaz">${Object.entries(state.doc.rules).map(([k,v])=>
       `<option value="${k}" ${sheet.hazard===k?"selected":""}>${k} — ${esc(v.label)}</option>`).join("")}</select></div>
     <div class="rowbtns">
-      <button class="btn ${state.mode==="head"?"primary":""}" id="hTool">Place heads</button>
+      <button class="btn ${DESIGN_MODES.includes(state.mode)?"primary":""}" id="hTool">Sprinkler design</button>
       ${p.heads.length?`<button class="btn" id="hClear">Clear all</button>`:""}
     </div>
-    <p class="hint">Click anywhere on the drawing to add a head, drag to move it, Alt+click to delete. The type here is what the next click places. The hazard class sets the spacing figures and the coverage drawn around each head.</p>
+    <p class="hint">Pick a design tool on the left, then click on the drawing. Drag a head to move it, Alt+click to delete. The type here is what the next click places. The hazard class sets the spacing figures and the coverage drawn around each head.</p>
   </div>
 
   ${sel?`<h3 class="sec">Selected head</h3>
   <div class="block">
     <div class="field"><label>Type</label><select id="hType">${devOpts(sel.type)}</select></div>
-    <div class="rowbtns"><button class="btn" id="hDel">Delete</button></div>
+    <div class="rowbtns">
+      ${sel.meas?`<button class="btn" id="hMeas">Measure to walls again</button>`:""}
+      ${sel.pipeId?`<button class="btn" id="hOff">Disconnect</button>`:""}
+      <button class="btn" id="hDel">Delete</button></div>
+  </div>`:""}
+
+  ${selPipe?`<h3 class="sec">Selected pipe</h3>
+  <div class="block">
+    <div class="stat"><span>Length</span><b>${fmtLen(pipeLen(selPipe.pts))}</b></div>
+    <div class="stat"><span>Heads on it</span><b>${p.heads.filter(h=>h.pipeId===selPipe.id).length}</b></div>
+    <div class="rowbtns"><button class="btn" id="pipeDel">Delete pipe</button></div>
+    <p class="hint">Drag the dots to reshape it. Deleting a pipe leaves its heads in place.</p>
   </div>`:""}
 
   <h3 class="sec">Checks</h3>
@@ -3937,7 +4367,7 @@ function renderHeads(){
     <div class="stat"><span>Closest spacing</span><b class="${a.closeHeads.length?"bad":""}">${a.minSpacing!==null?a.minSpacing.toFixed(2)+" m":"—"}</b></div>
   </div>
   ${a.flags.length?`<ul class="flags">${a.flags.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`:""}
-  <p class="hint">Only minimum spacing and marked obstructions are checked. Distance to walls, area per head, maximum spacing and gaps in coverage are not — the tool does not know where the walls are. Turn on Coverage in the status bar to judge those by eye. The designer signs it off.</p>
+  <p class="hint">Only minimum spacing and marked obstructions are checked. Measurements to walls are drawn from the picture and are for you to confirm; they are not checked. Distance to walls, area per head, maximum spacing and gaps in coverage are not — the tool does not know where the walls are. Turn on Coverage in the status bar to judge those by eye. The designer signs it off.</p>
 
   <h3 class="sec">Obstructions</h3>
   <div class="block">
@@ -3951,9 +4381,12 @@ function renderHeads(){
   </div>`;
 
   const bind=(id,ev,fn)=>{const n=document.getElementById(id); if(n) n.addEventListener(ev,fn);};
-  bind("hNew","change",e=>{ state.doc.headType=e.target.value; save(); });
+  bind("hNew","change",e=>{ if(onPipe) design().pipeHeadType=e.target.value; else state.doc.headType=e.target.value; save(); });
   bind("hHaz","change",e=>{ state.doc.hazard=e.target.value; save(); syncPanels(); draw(); });
-  bind("hTool","click",()=>{ setMode("head"); syncPanels(); });
+  bind("hTool","click",()=>{ setMode(state.lastDesign||"head"); syncPanels(); });
+  bind("hMeas","click",()=>{ if(!mmPerPx()){ toast("Set the scale first."); return; } snapshot(); measureHead(sel); save(); syncPanels(); draw(); });
+  bind("hOff","click",()=>{ snapshot(); for(const k of ["pipeId","conn","s","tap"]) delete sel[k]; save(); syncPanels(); draw(); });
+  bind("pipeDel","click",()=>removePipe(selPipe.id));
   bind("hClear","click",()=>{ snapshot(); p.heads=[]; state.selHead=null; save(); syncPanels(); draw(); toast("Heads cleared. Ctrl+Z brings them back."); });
   bind("hType","change",e=>{ snapshot(); sel.type=e.target.value; sel.auto=false; sel.locked=true; save(); syncPanels(); draw(); });
   bind("hDel","click",()=>removeHead(sel));
@@ -4623,6 +5056,9 @@ function exportPng(){
     g.fillStyle="rgba(255,255,255,.92)"; g.fillRect(cx2-w2/2, cy2-26, w2, 26);
     g.fillStyle="#1a2c7a"; g.fillText(txt, cx2, cy2-7);
   }
+  const pr=designPrims(designUnit(c));
+  if(state.dims==="off"){ pr.texts=[]; pr.lines=pr.lines.filter(l=>l.kind!=="dim"); }
+  drawDesign(g, pr, 0.55, null);
   for(const h of p.heads){
     g.beginPath(); g.arc(h.x,h.y,10,0,7); g.strokeStyle="#b5721a"; g.lineWidth=3; g.stroke();
     g.beginPath(); g.moveTo(h.x-10,h.y); g.lineTo(h.x+10,h.y); g.moveTo(h.x,h.y-10); g.lineTo(h.x,h.y+10); g.stroke();
@@ -4650,14 +5086,19 @@ async function exportPdf(){
       const idx = parseInt(k,10)-1;
       if(idx<0 || idx>=out.getPageCount()) continue;
       const rooms=pg.rooms||[], heads=pg.heads||[], measures=pg.measures||[];
-      if(!rooms.length && !measures.length && !heads.length) continue;
+      if(!rooms.length && !measures.length && !heads.length && !(pg.pipes||[]).length) continue;
 
       const jsPage = await state.pdf.getPage(idx+1);
       const base = jsPage.getViewport({scale:1});
       const rs = Math.min(6, 3400/Math.max(base.width, base.height));
       const vp = jsPage.getViewport({scale:rs});
       const P = q => { const t = vp.convertToPdfPoint(q.x, q.y); return {x:t[0], y:t[1]}; };
-      const page = out.getPage(idx);
+      /* Annotations sit above everything on the page, and some plans are
+         pasted in as one. There, the marks go into an annotation of their
+         own, last, or the plan would hide them. */
+      const target = out.getPage(idx), covered = (target.node.Annots()?.size()||0) > 0;
+      const page = covered ? out.addPage() : target;
+      if(covered){ const m=target.getMediaBox(); page.setMediaBox(m.x, m.y, m.width, m.height); }
 
       const sheet = Math.max(base.width, base.height);
       const LW  = Math.max(0.5, sheet/2000);
@@ -4691,7 +5132,7 @@ async function exportPdf(){
       if(state.dims!=="off"){
         const saved=state.pageNum; state.pageNum=idx+1;
         for(const room of [...rooms, openSheet()]) for(const h of heads){
-          if(h.roomId!==room.id || !isSprinkler(h)) continue;
+          if(h.roomId!==room.id || !isSprinkler(h) || ownDims(h)) continue;
           for(const d of headWallDims(h, room)){
             const col = d.isHead? COL.dimH : COL.dimW;
             line(h, d.hit, col, LW*0.8, d.isHead? undefined : [3,2]);
@@ -4700,6 +5141,17 @@ async function exportPdf(){
           }
         }
         state.pageNum=saved;
+      }
+
+      {
+        const saved=state.pageNum; state.pageNum=idx+1;
+        const pr=designPrims(designUnit(vp)); state.pageNum=saved;
+        const red=rgb(0.88,0.13,0.13), dimC=rgb(0.76,0.09,0.36), dimsOn=state.dims!=="off";
+        for(const l of pr.lines){
+          if(l.kind==="dim" && !dimsOn) continue;
+          for(let i=1;i<l.pts.length;i++) line(l.pts[i-1], l.pts[i], l.kind==="dim"?dimC:red, LW*(l.kind==="dim"?0.7:l.kind==="pipe"?2.2:1.7));
+        }
+        if(dimsOn) for(const t of pr.texts) boxedText(t.txt, t, FS, dimC, false);
       }
 
       const hexRgb = hx => { const n=parseInt(hx.slice(1),16); return rgb(((n>>16)&255)/255, ((n>>8)&255)/255, (n&255)/255); };
@@ -4718,6 +5170,7 @@ async function exportPdf(){
           if(d.fill) page.drawCircle({x:c.x, y:c.y, size:r, color:col});
           else page.drawCircle({x:c.x, y:c.y, size:r, borderColor:col, borderWidth:lw});
         }
+        if(d.cross && !d.fill) for(const s of [1,-1]) page.drawLine({start:{x:c.x-r*0.7,y:c.y-s*r*0.7}, end:{x:c.x+r*0.7,y:c.y+s*r*0.7}, thickness:lw, color:col});
         if(d.dot && !d.fill) page.drawCircle({x:c.x, y:c.y, size:r*0.34, color:col});
         if(d.letter) page.drawText(d.letter, {x:c.x+r*0.8, y:c.y+r*0.45, size:r*0.9, font, color:hexRgb("#2f6fd0")});
       };
@@ -4771,6 +5224,14 @@ async function exportPdf(){
         const txt = mm ? Math.round(px*mm).toLocaleString("en-US")+" mm" : Math.round(px)+" px";
         const a=ms.pts[ms.pts.length-2], b=ms.pts[ms.pts.length-1];
         boxedText(txt, {x:(a.x+b.x)/2, y:(a.y+b.y)/2}, FS, COL.meas, false);
+      }
+      if(covered){
+        const form = await out.embedPage(page);
+        await form.embed();
+        const m = target.getMediaBox();
+        target.node.addAnnot(out.context.register(out.context.obj({
+          Type:"Annot", Subtype:"Stamp", F:4, Rect:[m.x, m.y, m.x+m.width, m.y+m.height], AP:{N:form.ref}})));
+        out.removePage(out.getPageCount()-1);
       }
       pagesDone++;
     }

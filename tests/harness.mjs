@@ -20,6 +20,7 @@ const CORE = [
   "src/core/40-geometry.js",
   "src/core/50-layout.js",
   "src/core/60-fill.js",
+  "src/core/65-pipes.js",
   "src/core/70-checks.js",
   "src/core/80-embed.js",
 ];

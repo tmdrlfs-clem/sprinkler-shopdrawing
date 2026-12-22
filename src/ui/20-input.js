@@ -34,6 +34,7 @@ view.addEventListener("pointerdown", e=>{
       }
     }
   }
+  if(designDown(e, sp, wp)) return;
   if(state.mode==="pan" && e.button===0){
     const hh = headAt(sp);
     if(hh){
@@ -136,20 +137,13 @@ view.addEventListener("pointerdown", e=>{
       if(vi>=0){ snapshot(); state.drag={kind:"vertex", room, vi}; return; }
     }
   }
-  if(state.mode==="head"){
+  if(DESIGN_MODES.includes(state.mode)){
     const h=headAt(sp);
     if(h){
       if(e.altKey){ removeHead(h); return; }
       snapshot();
       state.selHead=h.id; state.drag={kind:"head", head:h, dx:h.x-wp.x, dy:h.y-wp.y};
       syncPanels(); draw(); return;
-    }
-    if(e.button===0){
-      const r=roomAt(wp) || openSheet();
-      snapshot();
-      const nh={id:uid("h_"), roomId:r.id, x:wp.x, y:wp.y, type:devId(r.headType), auto:false, locked:true};
-      page().heads.push(nh); state.selHead=nh.id; state.selRoom=r.id;
-      save(); syncPanels(); draw(); return;
     }
   }
   if(state.mode==="obst" && e.button===0){
@@ -188,12 +182,13 @@ view.addEventListener("pointermove", e=>{
   if(d){
     if(d.kind==="pan"){ state.view.tx=d.tx+(sp.x-d.sx); state.view.ty=d.ty+(sp.y-d.sy); }
     else if(d.kind==="vertex"){ d.room.polygon[d.vi]={x:wp.x,y:wp.y}; }
-    else if(d.kind==="head"){ d.head.x=wp.x+d.dx; d.head.y=wp.y+d.dy; d.head.auto=false; d.head.locked=true; }
+    else if(d.kind==="head"){ d.head.x=wp.x+d.dx; d.head.y=wp.y+d.dy; d.head.auto=false; d.head.locked=true; headMoved(d.head); }
+    else if(designDrag(d, wp)){ /* drawn below */ }
     else if(d.kind==="legend"){ const L=page().legend; L.x=wp.x+d.dx; L.y=wp.y+d.dy; }
     else if(d.kind==="obst"){ d.b=wp; }
   }
   if(state.mdraft) updateLenCell();
-  if(d || state.draft || state.calib || state.mdraft || state.snapHit) draw();
+  if(d || state.pdraft || state.mode==="flexi" || state.mode==="onpipe" || state.draft || state.calib || state.mdraft || state.snapHit) draw();
 });
 
 view.addEventListener("pointerup", ()=>{
@@ -201,17 +196,20 @@ view.addEventListener("pointerup", ()=>{
   const d=state.drag;
   if(d && (d.kind==="vertex")){ regenerateHeads(d.room); syncPanels(); }
   if(d && d.kind==="head"){ save(); syncPanels(); }
+  if(d && ["meas","tap","pipept"].includes(d.kind)){ save(); syncPanels(); }
   if(d && d.kind==="legend") save();
   if(d && d.kind==="obst") finishObstacle(d);
   state.drag=null; view.classList.remove("panning"); draw(); scheduleDetail();
 });
 
 view.addEventListener("dblclick", ()=>{
+  if(state.pdraft) finishPipe();
   if(state.mode==="room" && state.draft && state.draft.length>=3) finishRoom();
   if(state.mode==="measure") finishMeasure();
 });
 view.addEventListener("contextmenu", e=>{
   e.preventDefault();
+  if(state.pdraft) finishPipe();
   if(state.mode==="room" && state.draft && state.draft.length>=3) finishRoom();
   if(state.mode==="measure") finishMeasure();
 });
@@ -251,13 +249,15 @@ document.addEventListener("keydown", e=>{
     if(FILL.on) fillUndoStroke(); else undoDoc();
     return;
   }
-  if(k==="escape"){ state.draft=null; state.calib=null; state.mdraft=null; if(FILL.on) fillCancel(); updateLenCell(); draw(); }
+  if(k==="escape"){ state.draft=null; state.pdraft=null; state.calib=null; state.mdraft=null; if(FILL.on) fillCancel(); updateLenCell(); draw(); }
+  else if(k==="enter" && state.pdraft) finishPipe();
   else if(k==="enter" && FILL.on) fillApply(state.lastCeiling||"tile");
   else if(k==="enter" && state.mode==="room" && state.draft && state.draft.length>=3) finishRoom();
   else if(k==="enter" && state.mode==="measure") finishMeasure();
   else if(k==="delete"||k==="backspace"){
     if(state.selMeasure && state.mode==="measure"){ deleteMeasure(state.selMeasure); }
     else if(state.selHead){ const h=page().heads.find(x=>x.id===state.selHead); if(h) removeHead(h); }
+    else if(state.selPipe) removePipe(state.selPipe);
     else if(state.selRoom) deleteRoom(state.selRoom);
   }
   else if(k==="v") setMode("pan");
@@ -267,6 +267,9 @@ document.addEventListener("keydown", e=>{
   else if(k==="f") setMode("fill");
   else if(k==="e") setMode("vertex");
   else if(k==="h") setMode("head");
+  else if(k==="x") setMode("flexi");
+  else if(k==="j") setMode("onpipe");
+  else if(k==="p") setMode("pipe");
   else if(k==="o") setMode("origin");
   else if(k==="t") setMode("tile");
   else if(k==="b") setMode("obst");

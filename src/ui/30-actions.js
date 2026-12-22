@@ -8,11 +8,14 @@ function setMode(m){
   if(ROOM_MODES.includes(m) && !roomsShown()) return;
   state.mode=m;
   if(m!=="room") state.draft=null;
+  if(m!=="pipe") state.pdraft=null;
+  if(DESIGN_MODES.includes(m)) state.lastDesign=m;
   if(m!=="calibrate") state.calib=null;
   document.querySelectorAll(".tool").forEach(b=>b.classList.toggle("on", b.dataset.mode===m));
   if(m!=="measure"){ state.mdraft=null; }
   if(m!=="fill" && FILL.on) fillCancel(false);
-  view.classList.toggle("drawing", m==="room"||m==="calibrate"||m==="origin"||m==="head"||m==="measure"||m==="fill"||m==="tile"||m==="obst");
+  view.classList.toggle("drawing", m==="room"||m==="calibrate"||m==="origin"||m==="head"||m==="measure"||m==="fill"||m==="tile"||m==="obst"||DESIGN_MODES.includes(m));
+  renderSubtools();
   updateLenCell();
   const hints={
     pan:"Click a head to see its coverage and wall offsets, drag it to move. C shows every head's coverage at once",
@@ -21,7 +24,10 @@ function setMode(m){
     fill:"Hold to spread · Shift+drag paints over gaps · Ctrl+drag erases · Ctrl+Z undoes · Enter applies",
     room:"Click to add corners, click the first point or press Enter to close, Esc to cancel",
     vertex:"Drag the corners of the selected room",
-    head:"Click anywhere to add a head, drag to move it, Alt+click to delete",
+    head:"Click to add a head, measured to the nearest walls. Drag the end of a measurement to another wall, Alt+click it to remove",
+    flexi:"Click near a pipe to add a head on a flexi hose. Drag the red dot to slide the tap along the pipe",
+    onpipe:"Click a pipe to add a head on it",
+    pipe:"Click along the run, double-click or Enter to finish. Shift keeps it straight, Esc cancels",
     origin:"Click the point your CAD coordinates are measured from",
     tile:"Click a corner of the ceiling grid in the selected room to set it by hand",
     obst:"Drag a box over a fitting heads must keep clear of, Alt+click a box to remove it"
@@ -30,7 +36,7 @@ function setMode(m){
   draw();
 }
 document.getElementById("tools").addEventListener("click", e=>{
-  const b=e.target.closest(".tool"); if(b) setMode(b.dataset.mode);
+  const b=e.target.closest(".tool[data-mode]"); if(b) setMode(b.dataset.mode);
 });
 
 function finishRoom(){

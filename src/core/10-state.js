@@ -29,7 +29,7 @@ const DEFAULT_DEVICES = {
     shape:"circle", dot:true, fill:false, letter:"C", color:"#e4573d"},
   "sp-exposed": {group:"Sprinkler", label:"Direct on exposed pipework", k:80,
     desc:"SPRINKLER HEAD DIRECT ON PIPEWORK EXPOSED. VICTAULIC V2708 15MM SSP QR 68DEG C BRASS.",
-    shape:"circle", dot:false, fill:false, letter:"", color:"#e4573d"},
+    shape:"circle", cross:true, dot:false, fill:false, letter:"", color:"#e4573d"},
   "sp-existing": {group:"Sprinkler", label:"Existing, in ceiling space", k:80,
     desc:"SPRINKLER HEAD DIRECT ON PIPE INSIDE THE CEILING SPACE. VICTAULIC V2707 15MM SSP SR 68DEG C BRASS. THESE ARE EXISTING.",
     shape:"circle", dot:false, fill:true, letter:"", color:"#e4573d"},
@@ -79,7 +79,8 @@ const state = {
   view:{zoom:1, tx:0, ty:0},
   mode:"pan",
   doc:{ name:"", rules:structuredClone(DEFAULT_RULES), devices:structuredClone(DEFAULT_DEVICES), pages:{} },
-  selRoom:null, selHead:null,
+  selRoom:null, selHead:null, selPipe:null,
+  pdraft:null,               // pipe being drawn
   draft:null,                // polygon being drawn
   mdraft:null,               // measurement being drawn
   selMeasure:null,
@@ -112,7 +113,7 @@ function undoDoc(){
   if(!UNDO.length){ toast("Nothing to undo."); return; }
   const u=UNDO.pop();
   state.doc.pages = u.pages;
-  state.selRoom = u.sel; state.selMeasure = u.selM; state.selHead=null;
+  state.selRoom = u.sel; state.selMeasure = u.selM; state.selHead=state.selPipe=null;
   RECT_CACHE.clear(); SAMPLE_CACHE.clear(); ANGLE_CACHE.clear(); TILE_CACHE.clear(); MASK.key=null;
   save(); syncPanels(); draw();
   toast("Undone.");
@@ -120,12 +121,13 @@ function undoDoc(){
 
 function page(){
   const k = String(state.pageNum);
-  if(!state.doc.pages[k]) state.doc.pages[k] = {scale:null, scaleSource:null, origin:null, rooms:[], heads:[], measures:[], obstacles:[]};
+  if(!state.doc.pages[k]) state.doc.pages[k] = {scale:null, scaleSource:null, origin:null, rooms:[], heads:[], measures:[], obstacles:[], pipes:[]};
   const pg = state.doc.pages[k];
   if(!pg.measures) pg.measures = [];          // older saved files
   if(!pg.rooms) pg.rooms = [];
   if(!pg.heads) pg.heads = [];
   if(!pg.obstacles) pg.obstacles = [];
+  if(!pg.pipes) pg.pipes = [];
   return pg;
 }
 
