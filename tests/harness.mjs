@@ -21,6 +21,7 @@ const CORE = [
   "src/core/50-layout.js",
   "src/core/60-fill.js",
   "src/core/70-checks.js",
+  "src/core/80-embed.js",
 ];
 
 /* The core touches a handful of browser and app-shell names. Standing in for

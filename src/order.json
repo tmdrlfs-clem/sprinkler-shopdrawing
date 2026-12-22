@@ -7,6 +7,7 @@
   "src/core/50-layout.js",
   "src/core/60-fill.js",
   "src/core/70-checks.js",
+  "src/core/80-embed.js",
   "src/ui/10-render.js",
   "src/ui/20-input.js",
   "src/ui/30-actions.js",

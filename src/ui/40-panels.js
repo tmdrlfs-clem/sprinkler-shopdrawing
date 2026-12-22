@@ -669,7 +669,7 @@ function renderOut(){
       ${Object.entries(state.doc.pages).map(([k,pg])=>`
         <div class="stat"><span>Page ${k}</span><b>${(pg.rooms||[]).length?`${pg.rooms.length} rooms / `:""}${(pg.heads||[]).length} heads / ${(pg.measures||[]).length} measurements ${pg.scale?"":"(no scale)"}</b></div>`).join("") || "<span style='color:var(--dim)'>No pages yet</span>"}
     </div>
-    <p class="hint">The marked-up PDF keeps the original drawing as vectors and draws the heads, dimensions and measurements on top, so it stays sharp and printable. The work file carries the drawing inside it, so it reopens on its own. Nothing is kept between sessions — save before you close.</p>`;
+    <p class="hint">The marked-up PDF keeps the original drawing as vectors and draws the heads, dimensions and measurements on top, so it stays sharp and printable. It also carries the marks and the unmarked drawing inside it, so opening it here offers to load them for editing; anyone you send it to could extract the unmarked drawing too. The work file carries the drawing inside it, so it reopens on its own. Nothing is kept between sessions — save before you close.</p>`;
   if(p.rooms.length) document.getElementById("exRooms").onclick=exportRoomsCsv;
   document.getElementById("exHeads").onclick=exportHeadsCsv;
   document.getElementById("exDev").onclick=exportDeviceCsv;

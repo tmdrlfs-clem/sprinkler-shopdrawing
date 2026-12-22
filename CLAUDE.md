@@ -61,6 +61,15 @@ Rooms are parked, not removed. A work file that has them still opens, and
 its page shows the room tools and tabs (`data-rooms` elements,
 `roomsShown()`); `ROOM_TOOLS` in `10-state.js` offers them everywhere.
 
+## Marks inside a saved PDF
+
+Marks are drawn on a saved PDF as plain linework. `src/core/80-embed.js`
+also stores the document and the original PDF under private catalog keys;
+opening such a PDF asks, before rendering, whether to load the marks. It
+loads onto the stored original, never onto the marked-up page, or every
+head would show twice. An info entry repeating the modification date
+tells when another program has changed the file since.
+
 ## How the layout works
 
 **Parked: heads are placed by hand.** `AUTO_HEADS` in

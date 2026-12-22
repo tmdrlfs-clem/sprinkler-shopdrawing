@@ -249,8 +249,10 @@ async function exportPdf(){
     }
 
     if(!pagesDone){ toast("Nothing has been drawn yet, so there is nothing to write."); return; }
+    embedMarks(out, state.pdfBytes, {v:1, fileName:state.fileName, doc:state.doc});
     const bytes = await out.save();
     download(baseName()+"-sprinkler.pdf", new Blob([bytes], {type:"application/pdf"}));
+    state.dirty = false;
     toast(`Saved a marked-up PDF with ${pagesDone} page${pagesDone>1?"s":""} of layout.`);
   }catch(err){
     toast("Could not write the PDF: "+err.message);

@@ -286,7 +286,7 @@ dialog p{color:var(--dim);margin:0 0 14px}
       </div>
       <div class="drop" id="drop">
         <h2>Drop a PDF drawing here</h2>
-        <p>Everything runs in your browser and nothing is uploaded. Each session starts clean — use <b>Save work file</b> to keep a job, and drop that file back here to carry on. A work file can also be dropped straight onto this window.</p>
+        <p>Everything runs in your browser and nothing is uploaded. Each session starts clean — use <b>Save PDF</b> to keep a job. Open that PDF here again and it asks whether to load the marks so you can carry on. A work file can be dropped here too.</p>
         <button class="btn primary" id="btnOpen2">Open PDF</button>
         <ol>
           <li>Set the scale. If the drawing says 1:50 or 1:100 it is picked up automatically; otherwise click two ends of a known dimension.</li>
@@ -348,6 +348,16 @@ dialog p{color:var(--dim);margin:0 0 14px}
 <dialog id="dlgScaleMain">
   <h3>Scale</h3>
   <div id="scaleBody"></div>
+</dialog>
+
+<dialog id="dlgMarks">
+  <h3>Load the saved marks?</h3>
+  <p>This drawing was saved from this tool with <b id="mkWhat"></b>. Load them to carry on editing, or open the PDF as it is, with the old marks as part of the picture.</p>
+  <p id="mkEdited" hidden><b>This PDF was changed in another program after it was saved.</b> Loading the marks goes back to the drawing from before, without those changes.</p>
+  <div class="rowbtns">
+    <button class="btn" id="mkPlain">Open as it is</button>
+    <button class="btn primary" id="mkLoad">Load marks</button>
+  </div>
 </dialog>
 
 <dialog id="dlgScale">
@@ -2480,6 +2490,56 @@ function analyse(room){
 }
 
 /* ══════════════════════════════════════════════════════════════
+   Marks carried inside a saved PDF
+   The marks are drawn onto the page as plain linework, which cannot be
+   edited again. So the PDF also carries what was drawn and the drawing as
+   it was before, under two private keys in its catalog. Opening it can then
+   go back to a clean drawing with live marks, instead of putting new marks
+   over a picture of the old ones.
+   ══════════════════════════════════════════════════════════════ */
+
+const EMBED = {info:"SprinklerDrafterMarks", marks:"SprinklerDrafterMarks", base:"SprinklerDrafterBase"};
+
+function embedMarks(out, baseBytes, payload){
+  const {PDFName, PDFString} = PDFLib;
+  const put = (key, bytes) => out.catalog.set(PDFName.of(key), out.context.register(out.context.stream(bytes)));
+  put(EMBED.marks, new TextEncoder().encode(JSON.stringify(payload)));
+  put(EMBED.base, new Uint8Array(baseBytes));
+  /* The info entry is what pdf.js can see cheaply on opening. It repeats the
+     modification date, so a later edit in another program shows. */
+  const now = new Date();
+  out.setModificationDate(now);
+  out.context.lookup(out.context.trailerInfo.Info).set(PDFName.of(EMBED.info), PDFString.fromDate(now));
+}
+
+/* From pdf.js metadata: null when there are no marks to load. */
+function embedStatus(info){
+  const stamp = info && info.Custom && info.Custom[EMBED.info];
+  return stamp ? {editedSince: info.ModDate !== stamp} : null;
+}
+
+async function readMarks(bytes){
+  const {PDFDocument, PDFName} = PDFLib;
+  const pdf = await PDFDocument.load(bytes, {updateMetadata:false});
+  const get = key => { const s = pdf.catalog.lookup(PDFName.of(key)); return s && PDFLib.decodePDFRawStream(s).decode(); };
+  const marks = get(EMBED.marks), base = get(EMBED.base);
+  if(!marks || !base) return null;
+  const payload = JSON.parse(new TextDecoder().decode(marks));
+  if(!payload.doc || !payload.doc.pages) return null;
+  return {doc:payload.doc, fileName:payload.fileName, base:base.slice().buffer};
+}
+
+function marksSummary(doc){
+  const n = {head:0, measurement:0, obstruction:0, room:0};
+  for(const pg of Object.values(doc.pages||{})){
+    n.head += (pg.heads||[]).length; n.measurement += (pg.measures||[]).length;
+    n.obstruction += (pg.obstacles||[]).length; n.room += (pg.rooms||[]).length;
+  }
+  return Object.entries(n).filter(([,v])=>v).map(([k,v])=>`${v} ${k}${v>1?"s":""}`).join(", ");
+}
+
+
+/* ══════════════════════════════════════════════════════════════
    5. Loading and rendering the PDF
    ══════════════════════════════════════════════════════════════ */
 
@@ -4456,7 +4516,7 @@ function renderOut(){
       ${Object.entries(state.doc.pages).map(([k,pg])=>`
         <div class="stat"><span>Page ${k}</span><b>${(pg.rooms||[]).length?`${pg.rooms.length} rooms / `:""}${(pg.heads||[]).length} heads / ${(pg.measures||[]).length} measurements ${pg.scale?"":"(no scale)"}</b></div>`).join("") || "<span style='color:var(--dim)'>No pages yet</span>"}
     </div>
-    <p class="hint">The marked-up PDF keeps the original drawing as vectors and draws the heads, dimensions and measurements on top, so it stays sharp and printable. The work file carries the drawing inside it, so it reopens on its own. Nothing is kept between sessions — save before you close.</p>`;
+    <p class="hint">The marked-up PDF keeps the original drawing as vectors and draws the heads, dimensions and measurements on top, so it stays sharp and printable. It also carries the marks and the unmarked drawing inside it, so opening it here offers to load them for editing; anyone you send it to could extract the unmarked drawing too. The work file carries the drawing inside it, so it reopens on its own. Nothing is kept between sessions — save before you close.</p>`;
   if(p.rooms.length) document.getElementById("exRooms").onclick=exportRoomsCsv;
   document.getElementById("exHeads").onclick=exportHeadsCsv;
   document.getElementById("exDev").onclick=exportDeviceCsv;
@@ -4716,8 +4776,10 @@ async function exportPdf(){
     }
 
     if(!pagesDone){ toast("Nothing has been drawn yet, so there is nothing to write."); return; }
+    embedMarks(out, state.pdfBytes, {v:1, fileName:state.fileName, doc:state.doc});
     const bytes = await out.save();
     download(baseName()+"-sprinkler.pdf", new Blob([bytes], {type:"application/pdf"}));
+    state.dirty = false;
     toast(`Saved a marked-up PDF with ${pagesDone} page${pagesDone>1?"s":""} of layout.`);
   }catch(err){
     toast("Could not write the PDF: "+err.message);
@@ -4787,13 +4849,56 @@ function baseName(){
 
 document.getElementById("btnOpen").onclick=()=>document.getElementById("filePdf").click();
 document.getElementById("btnOpen2").onclick=()=>document.getElementById("filePdf").click();
+
+/* A PDF saved from here carries its marks. Ask about them before anything is
+   drawn, so the choice is between two clean starts. */
+function askMarks(saved, status){
+  const dlg=document.getElementById("dlgMarks");
+  document.getElementById("mkWhat").textContent = marksSummary(saved.doc);
+  document.getElementById("mkEdited").hidden = !status.editedSince;
+  return new Promise(done=>{
+    let answer="cancel";
+    document.getElementById("mkLoad").onclick=()=>{ answer="load"; dlg.close(); };
+    document.getElementById("mkPlain").onclick=()=>{ answer="plain"; dlg.close(); };
+    dlg.addEventListener("close", ()=>done(answer), {once:true});
+    dlg.showModal();
+  });
+}
+async function findMarks(bytes){
+  const pdf = await pdfjsLib.getDocument({data:bytes.slice(0)}).promise;
+  const status = embedStatus((await pdf.getMetadata()).info);
+  pdf.destroy();
+  if(!status) return null;
+  try{
+    const saved = await readMarks(bytes);
+    return saved && {saved, status};
+  }catch(err){
+    console.warn("saved marks could not be read", err);
+    toast("This PDF has saved marks, but they could not be read. Opening it as a plain drawing.");
+    return null;
+  }
+}
+async function openPdfFile(f){
+  if(state.dirty && !confirm("You have unsaved work. Open a different drawing anyway?")) return;
+  let bytes = await f.arrayBuffer(), name = f.name, saved = null;
+  try{
+    const found = await findMarks(bytes);
+    if(found){
+      const answer = await askMarks(found.saved, found.status);
+      if(answer==="cancel") return;
+      if(answer==="load") saved = found.saved;
+    }
+  }catch(err){ toast("Could not open that PDF: "+err.message); return; }
+  if(saved){ bytes = saved.base; name = saved.fileName || name; }
+  state.doc = saved ? saved.doc : {name, rules:state.doc.rules, devices:state.doc.devices, pages:{}};
+  RECT_CACHE.clear(); SAMPLE_CACHE.clear(); ANGLE_CACHE.clear(); TILE_CACHE.clear(); UNDO.length=0; state.dirty=false;
+  await loadPdf(bytes, name);
+  if(saved){ syncPanels(); draw(); toast(`Marks loaded: ${marksSummary(saved.doc)}.`); }
+}
 document.getElementById("filePdf").onchange=async e=>{
   const f=e.target.files[0]; if(!f) return;
-  if(state.dirty && !confirm("You have unsaved work. Open a different drawing anyway?")){ e.target.value=""; return; }
-  state.doc={name:f.name, rules:state.doc.rules, devices:state.doc.devices, pages:{}};
-  RECT_CACHE.clear(); SAMPLE_CACHE.clear(); ANGLE_CACHE.clear(); TILE_CACHE.clear(); UNDO.length=0; state.dirty=false;
-  await loadPdf(await f.arrayBuffer(), f.name);
   e.target.value="";
+  await openPdfFile(f);
 };
 let pendingImport="doc";
 document.getElementById("btnImport").onclick=()=>{ pendingImport="doc"; document.getElementById("fileJson").click(); };
@@ -4820,10 +4925,7 @@ stage.addEventListener("drop", async e=>{
     if(w){ try{ await importWork(JSON.parse(await w.text())); }catch(err){ toast("Could not read that work file: "+err.message); } return; }
     toast("Drop a PDF drawing, or a work file saved from this tool."); return;
   }
-  if(state.dirty && !confirm("You have unsaved work. Open a different drawing anyway?")) return;
-  state.doc={name:f.name, rules:state.doc.rules, devices:state.doc.devices, pages:{}};
-  RECT_CACHE.clear(); SAMPLE_CACHE.clear(); ANGLE_CACHE.clear(); TILE_CACHE.clear(); UNDO.length=0; state.dirty=false;
-  await loadPdf(await f.arrayBuffer(), f.name);
+  await openPdfFile(f);
 });
 
 /* Page navigation */

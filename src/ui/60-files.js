@@ -58,13 +58,56 @@ function baseName(){
 
 document.getElementById("btnOpen").onclick=()=>document.getElementById("filePdf").click();
 document.getElementById("btnOpen2").onclick=()=>document.getElementById("filePdf").click();
+
+/* A PDF saved from here carries its marks. Ask about them before anything is
+   drawn, so the choice is between two clean starts. */
+function askMarks(saved, status){
+  const dlg=document.getElementById("dlgMarks");
+  document.getElementById("mkWhat").textContent = marksSummary(saved.doc);
+  document.getElementById("mkEdited").hidden = !status.editedSince;
+  return new Promise(done=>{
+    let answer="cancel";
+    document.getElementById("mkLoad").onclick=()=>{ answer="load"; dlg.close(); };
+    document.getElementById("mkPlain").onclick=()=>{ answer="plain"; dlg.close(); };
+    dlg.addEventListener("close", ()=>done(answer), {once:true});
+    dlg.showModal();
+  });
+}
+async function findMarks(bytes){
+  const pdf = await pdfjsLib.getDocument({data:bytes.slice(0)}).promise;
+  const status = embedStatus((await pdf.getMetadata()).info);
+  pdf.destroy();
+  if(!status) return null;
+  try{
+    const saved = await readMarks(bytes);
+    return saved && {saved, status};
+  }catch(err){
+    console.warn("saved marks could not be read", err);
+    toast("This PDF has saved marks, but they could not be read. Opening it as a plain drawing.");
+    return null;
+  }
+}
+async function openPdfFile(f){
+  if(state.dirty && !confirm("You have unsaved work. Open a different drawing anyway?")) return;
+  let bytes = await f.arrayBuffer(), name = f.name, saved = null;
+  try{
+    const found = await findMarks(bytes);
+    if(found){
+      const answer = await askMarks(found.saved, found.status);
+      if(answer==="cancel") return;
+      if(answer==="load") saved = found.saved;
+    }
+  }catch(err){ toast("Could not open that PDF: "+err.message); return; }
+  if(saved){ bytes = saved.base; name = saved.fileName || name; }
+  state.doc = saved ? saved.doc : {name, rules:state.doc.rules, devices:state.doc.devices, pages:{}};
+  RECT_CACHE.clear(); SAMPLE_CACHE.clear(); ANGLE_CACHE.clear(); TILE_CACHE.clear(); UNDO.length=0; state.dirty=false;
+  await loadPdf(bytes, name);
+  if(saved){ syncPanels(); draw(); toast(`Marks loaded: ${marksSummary(saved.doc)}.`); }
+}
 document.getElementById("filePdf").onchange=async e=>{
   const f=e.target.files[0]; if(!f) return;
-  if(state.dirty && !confirm("You have unsaved work. Open a different drawing anyway?")){ e.target.value=""; return; }
-  state.doc={name:f.name, rules:state.doc.rules, devices:state.doc.devices, pages:{}};
-  RECT_CACHE.clear(); SAMPLE_CACHE.clear(); ANGLE_CACHE.clear(); TILE_CACHE.clear(); UNDO.length=0; state.dirty=false;
-  await loadPdf(await f.arrayBuffer(), f.name);
   e.target.value="";
+  await openPdfFile(f);
 };
 let pendingImport="doc";
 document.getElementById("btnImport").onclick=()=>{ pendingImport="doc"; document.getElementById("fileJson").click(); };
@@ -91,10 +134,7 @@ stage.addEventListener("drop", async e=>{
     if(w){ try{ await importWork(JSON.parse(await w.text())); }catch(err){ toast("Could not read that work file: "+err.message); } return; }
     toast("Drop a PDF drawing, or a work file saved from this tool."); return;
   }
-  if(state.dirty && !confirm("You have unsaved work. Open a different drawing anyway?")) return;
-  state.doc={name:f.name, rules:state.doc.rules, devices:state.doc.devices, pages:{}};
-  RECT_CACHE.clear(); SAMPLE_CACHE.clear(); ANGLE_CACHE.clear(); TILE_CACHE.clear(); UNDO.length=0; state.dirty=false;
-  await loadPdf(await f.arrayBuffer(), f.name);
+  await openPdfFile(f);
 });
 
 /* Page navigation */

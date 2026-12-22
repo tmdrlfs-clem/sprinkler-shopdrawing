@@ -286,7 +286,7 @@ dialog p{color:var(--dim);margin:0 0 14px}
       </div>
       <div class="drop" id="drop">
         <h2>Drop a PDF drawing here</h2>
-        <p>Everything runs in your browser and nothing is uploaded. Each session starts clean — use <b>Save work file</b> to keep a job, and drop that file back here to carry on. A work file can also be dropped straight onto this window.</p>
+        <p>Everything runs in your browser and nothing is uploaded. Each session starts clean — use <b>Save PDF</b> to keep a job. Open that PDF here again and it asks whether to load the marks so you can carry on. A work file can be dropped here too.</p>
         <button class="btn primary" id="btnOpen2">Open PDF</button>
         <ol>
           <li>Set the scale. If the drawing says 1:50 or 1:100 it is picked up automatically; otherwise click two ends of a known dimension.</li>
@@ -348,6 +348,16 @@ dialog p{color:var(--dim);margin:0 0 14px}
 <dialog id="dlgScaleMain">
   <h3>Scale</h3>
   <div id="scaleBody"></div>
+</dialog>
+
+<dialog id="dlgMarks">
+  <h3>Load the saved marks?</h3>
+  <p>This drawing was saved from this tool with <b id="mkWhat"></b>. Load them to carry on editing, or open the PDF as it is, with the old marks as part of the picture.</p>
+  <p id="mkEdited" hidden><b>This PDF was changed in another program after it was saved.</b> Loading the marks goes back to the drawing from before, without those changes.</p>
+  <div class="rowbtns">
+    <button class="btn" id="mkPlain">Open as it is</button>
+    <button class="btn primary" id="mkLoad">Load marks</button>
+  </div>
 </dialog>
 
 <dialog id="dlgScale">
