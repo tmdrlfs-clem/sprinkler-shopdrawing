@@ -317,14 +317,16 @@ function headWallDims(h, room){
   const mm = mmPerPx();
   const lateral = mm ? 600/mm : 25;              // within 600 mm of the line counts
   const peers = page().heads.filter(o=>o.roomId===room.id && o.id!==h.id && isSprinkler(o));
+  // with no walls to stop at, a head this far along is taken to be in another space
+  const reach = room.polygon || !mm ? Infinity : 1.5*ruleFor(room).maxSpacing*1000/mm;
   const out=[];
   for(const d of dirs){
-    const wall = rayHit(h, d, room.polygon);
+    const wall = room.polygon ? rayHit(h, d, room.polygon) : Infinity;
     let best = isFinite(wall) ? wall : Infinity, isHead = false;
     for(const o of peers){
       const vx=o.x-h.x, vy=o.y-h.y;
       const along = vx*d.x + vy*d.y;
-      if(along <= 1) continue;                    // behind us, or on top of us
+      if(along <= 1 || along > reach) continue;                    // behind us, or on top of us
       const off = Math.abs(-vx*d.y + vy*d.x);     // perpendicular offset
       if(off > lateral) continue;
       if(along < best){ best = along; isHead = true; }

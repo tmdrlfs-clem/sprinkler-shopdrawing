@@ -3,7 +3,9 @@
    7. Actions
    ══════════════════════════════════════════════════════════════ */
 
+const ROOM_MODES = ["fill","room","vertex","tile"];
 function setMode(m){
+  if(ROOM_MODES.includes(m) && !roomsShown()) return;
   state.mode=m;
   if(m!=="room") state.draft=null;
   if(m!=="calibrate") state.calib=null;
@@ -19,10 +21,10 @@ function setMode(m){
     fill:"Hold to spread · Shift+drag paints over gaps · Ctrl+drag erases · Ctrl+Z undoes · Enter applies",
     room:"Click to add corners, click the first point or press Enter to close, Esc to cancel",
     vertex:"Drag the corners of the selected room",
-    head:"Click inside a room to add a head, drag to move it, Alt+click to delete",
+    head:"Click anywhere to add a head, drag to move it, Alt+click to delete",
     origin:"Click the point your CAD coordinates are measured from",
     tile:"Click a corner of the ceiling grid in the selected room to set it by hand",
-    obst:"Drag a box over a fitting heads must keep clear of, Alt+click a box to remove it. Click a tile to mark it taken or free"
+    obst:"Drag a box over a fitting heads must keep clear of, Alt+click a box to remove it"
   };
   document.getElementById("stHint").textContent=hints[m];
   draw();
@@ -75,7 +77,7 @@ function finishObstacle(d){
   if(Math.hypot(end.x-d.sp.x, end.y-d.sp.y) < 5){
     const room=roomAt(d.a);
     if(!room || !tileOccupancy(room)){
-      toast("Drag a box over the fitting. A click only marks a tile, in a tile-ceiling room with its grid found.");
+      toast("Drag a box over the fitting.");
       return;
     }
     snapshot();

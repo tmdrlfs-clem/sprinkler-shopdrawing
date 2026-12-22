@@ -144,14 +144,13 @@ view.addEventListener("pointerdown", e=>{
       state.selHead=h.id; state.drag={kind:"head", head:h, dx:h.x-wp.x, dy:h.y-wp.y};
       syncPanels(); draw(); return;
     }
-    const r=roomAt(wp);
-    if(r){
+    if(e.button===0){
+      const r=roomAt(wp) || openSheet();
       snapshot();
-      const nh={id:uid("h_"), roomId:r.id, x:wp.x, y:wp.y, type:r.headType||"pend", auto:false, locked:true};
+      const nh={id:uid("h_"), roomId:r.id, x:wp.x, y:wp.y, type:devId(r.headType), auto:false, locked:true};
       page().heads.push(nh); state.selHead=nh.id; state.selRoom=r.id;
       save(); syncPanels(); draw(); return;
     }
-    // clicking outside a room just pans
   }
   if(state.mode==="obst" && e.button===0){
     if(e.altKey){

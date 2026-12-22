@@ -1,9 +1,8 @@
 # Sprinkler Shop Drawing Drafter
 
 A browser tool for laying out sprinkler heads on a PDF drawing. Open a
-reflected ceiling plan, set the scale, trace the rooms, and it places the
-heads, dimensions them, checks them against the rules, and writes a
-marked-up PDF back out. Everything runs client side; no file is uploaded.
+reflected ceiling plan, set the scale, click where the heads go, and it
+dimensions them, checks their spacing, and writes a marked-up PDF back out. Everything runs client side; no file is uploaded.
 
 Built for NZS 4541 work, but the rule figures are the designer's to enter —
 see **Rule figures are not verified** below.
@@ -47,6 +46,20 @@ no head in it, a fill that stopped at a stray line. Each is now a named
 test. Add to them rather than checking by eye.
 
 Run `npm test` before shipping anything. It takes about six seconds.
+
+## Heads without rooms
+
+Heads go straight onto the drawing; nothing is traced first. Such a head
+has `roomId: null`, and `openSheet()` stands in where code wants a room:
+it has a hazard class and head type but no polygon. With no walls known,
+`analyseSheet` tests only minimum spacing and marked obstructions, and the
+Heads tab says that walls, area and coverage are not checked. Keep that
+wording honest. Dimensions run head to head, up to 1.5 times the maximum
+spacing.
+
+Rooms are parked, not removed. A work file that has them still opens, and
+its page shows the room tools and tabs (`data-rooms` elements,
+`roomsShown()`); `ROOM_TOOLS` in `10-state.js` offers them everywhere.
 
 ## How the layout works
 

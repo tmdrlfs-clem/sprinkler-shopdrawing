@@ -97,7 +97,7 @@ const state = {
   calib:null,                // two-point scale in progress
   drag:null,
   cursor:null,
-  tab:"rooms"
+  tab:"heads"
 };
 
 /* Undo. Snapshot the page data before anything that changes it. */
@@ -128,5 +128,19 @@ function page(){
   if(!pg.obstacles) pg.obstacles = [];
   return pg;
 }
+
+/* Heads go straight onto the drawing; no room has to be traced first. Work
+   files from before that can still hold rooms, and a page that has one shows
+   the room tools. Set this to true to offer them everywhere again. */
+let ROOM_TOOLS = false;
+const roomsShown = () => ROOM_TOOLS || page().rooms.length>0;
+
+/* What a head outside any room is measured against. It stands in for a room
+   where the code wants one, but has no outline, so no wall, area or coverage
+   figure can be taken from it. */
+function openSheet(){
+  return {id:null, hazard:state.doc.hazard||"OH1", headType:state.doc.headType||"sp-drop", polygon:null, ceiling:"gib"};
+}
+
 const mmPerPx = () => page().scale;          // null when no scale is set
 const uid = p => p + Math.random().toString(36).slice(2,8);

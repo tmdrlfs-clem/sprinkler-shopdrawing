@@ -163,8 +163,8 @@ async function exportPdf(){
 
       if(state.dims!=="off"){
         const saved=state.pageNum; state.pageNum=idx+1;
-        for(const room of rooms) for(const h of heads){
-          if(h.roomId!==room.id) continue;
+        for(const room of [...rooms, openSheet()]) for(const h of heads){
+          if(h.roomId!==room.id || !isSprinkler(h)) continue;
           for(const d of headWallDims(h, room)){
             const col = d.isHead? COL.dimH : COL.dimW;
             line(h, d.hit, col, LW*0.8, d.isHead? undefined : [3,2]);

@@ -217,13 +217,14 @@ dialog{
 dialog::backdrop{background:rgba(0,0,0,.55)}
 dialog h3{margin:0 0 10px;font-size:15px}
 dialog p{color:var(--dim);margin:0 0 14px}
+[hidden]{display:none !important}
 </style>
 </head>
 <body>
 <div id="app">
 
   <div class="topbar">
-    <div class="brand"><span class="mark"></span> Sprinkler Shop Drawing Drafter <small>rooms · dimensions · head layout</small></div>
+    <div class="brand"><span class="mark"></span> Sprinkler Shop Drawing Drafter <small>heads · dimensions · legend</small></div>
     <div class="docname" id="docname">No drawing open</div>
     <div class="pagenav" id="pagenav" style="display:none">
       <button class="btn ghost" id="pgPrev2" title="Previous page (Page Up)">◀</button>
@@ -247,18 +248,18 @@ dialog p{color:var(--dim);margin:0 0 14px}
       <button class="tool" data-mode="measure" title="Measure length (L)">
         <svg viewBox="0 0 24 24"><path d="M4 18h16"/><path d="M4 14v8M20 14v8M9 16v4M14 16v4"/><path d="M4 8h16M4 5v6M20 5v6"/></svg>Length</button>
       <hr>
-      <button class="tool" data-mode="fill" title="Dynamic fill — click inside a room (F)">
+      <button class="tool" data-mode="fill" data-rooms title="Dynamic fill — click inside a room (F)">
         <svg viewBox="0 0 24 24"><path d="M4 12l7-7 7 7-7 7z"/><path d="M18 14c1.5 2 2 3 2 4a2 2 0 01-4 0c0-1 .5-2 2-4z"/></svg>Fill</button>
-      <button class="tool" data-mode="room" title="Draw room (R)">
+      <button class="tool" data-mode="room" data-rooms title="Draw room (R)">
         <svg viewBox="0 0 24 24"><path d="M4 20V7l7-4 9 5v12z"/><path d="M4 20h16"/></svg>Room</button>
-      <button class="tool" data-mode="vertex" title="Edit vertices (E)">
+      <button class="tool" data-mode="vertex" data-rooms title="Edit vertices (E)">
         <svg viewBox="0 0 24 24"><path d="M5 19l6-14 8 8z"/><circle cx="5" cy="19" r="2"/><circle cx="11" cy="5" r="2"/><circle cx="19" cy="13" r="2"/></svg>Vertex</button>
-      <hr>
+      <hr data-rooms>
       <button class="tool" data-mode="head" title="Edit heads (H)">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Heads</button>
-      <button class="tool" data-mode="tile" title="Pick a ceiling tile corner (T)">
+      <button class="tool" data-mode="tile" data-rooms title="Pick a ceiling tile corner (T)">
         <svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>Tile</button>
-      <button class="tool" data-mode="obst" title="Mark an obstruction or a taken tile (B)">
+      <button class="tool" data-mode="obst" title="Mark an obstruction (B)">
         <svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z" stroke-dasharray="3 2"/><path d="M5 5l14 14M19 5L5 19"/></svg>Obstruct</button>
       <button class="tool" data-mode="origin" title="Set coordinate origin (O)">
         <svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="3"/></svg>Origin</button>
@@ -290,24 +291,26 @@ dialog p{color:var(--dim);margin:0 0 14px}
         <ol>
           <li>Set the scale. If the drawing says 1:50 or 1:100 it is picked up automatically; otherwise click two ends of a known dimension.</li>
           <li>Measure anything with the length tool. It snaps to the drawing&rsquo;s own lines, corners and intersections.</li>
-          <li>Trace a room with the room tool. The area is calculated as you close the polygon.</li>
-          <li>Give the room a hazard class and a head grid is laid out for you, ready to nudge by hand.</li>
+          <li>Pick the Heads tool and click where each head goes. Drag to move one, Alt+click to delete it.</li>
+          <li>Save PDF writes the heads, dimensions and legend onto the drawing.</li>
         </ol>
       </div>
     </main>
 
     <aside class="panel">
       <div class="tabs" id="tabs">
-        <button class="on" data-tab="rooms">Rooms</button>
-        <button data-tab="props">Room</button>
+        <button class="on" data-tab="heads">Heads</button>
+        <button data-tab="rooms" data-rooms>Rooms</button>
+        <button data-tab="props" data-rooms>Room</button>
         <button data-tab="meas">Measure</button>
-        <button data-tab="review">Review</button>
+        <button data-tab="review" data-rooms>Review</button>
         <button data-tab="legend">Legend</button>
         <button data-tab="rules">Rules</button>
         <button data-tab="out">Export</button>
       </div>
 
-      <div class="tabpane on" data-pane="rooms" id="paneRooms"></div>
+      <div class="tabpane on" data-pane="heads" id="paneHeads"></div>
+      <div class="tabpane" data-pane="rooms" id="paneRooms"></div>
       <div class="tabpane" data-pane="props" id="paneProps"></div>
       <div class="tabpane" data-pane="meas" id="paneMeas"></div>
       <div class="tabpane" data-pane="review" id="paneReview"></div>
@@ -324,7 +327,7 @@ dialog p{color:var(--dim);margin:0 0 14px}
     <div class="cell" id="cellLen" style="display:none">Length <b id="stLen">—</b></div>
     <div class="cell"><button class="pill" id="btnSnap">Snap</button> <b id="stVec">—</b></div>
     <div class="cell"><button class="pill" id="btnDims">Dims</button> <b id="stDims">all</b></div>
-    <div class="cell"><button class="pill" id="btnReview">Review</button> <b id="stReview">off</b></div>
+    <div class="cell" data-rooms><button class="pill" id="btnReview">Review</button> <b id="stReview">off</b></div>
     <div class="cell"><button class="pill" id="btnCov">Coverage</button> <b id="stCov">off</b></div>
     <div class="cell" id="stHintCell" style="min-width:0">Hint <b id="stHint" style="color:var(--dim);font-family:inherit">Open a PDF to start</b></div>
     <div class="cell push">Page

@@ -217,13 +217,14 @@ dialog{
 dialog::backdrop{background:rgba(0,0,0,.55)}
 dialog h3{margin:0 0 10px;font-size:15px}
 dialog p{color:var(--dim);margin:0 0 14px}
+[hidden]{display:none !important}
 </style>
 </head>
 <body>
 <div id="app">
 
   <div class="topbar">
-    <div class="brand"><span class="mark"></span> Sprinkler Shop Drawing Drafter <small>rooms · dimensions · head layout</small></div>
+    <div class="brand"><span class="mark"></span> Sprinkler Shop Drawing Drafter <small>heads · dimensions · legend</small></div>
     <div class="docname" id="docname">No drawing open</div>
     <div class="pagenav" id="pagenav" style="display:none">
       <button class="btn ghost" id="pgPrev2" title="Previous page (Page Up)">◀</button>
@@ -247,18 +248,18 @@ dialog p{color:var(--dim);margin:0 0 14px}
       <button class="tool" data-mode="measure" title="Measure length (L)">
         <svg viewBox="0 0 24 24"><path d="M4 18h16"/><path d="M4 14v8M20 14v8M9 16v4M14 16v4"/><path d="M4 8h16M4 5v6M20 5v6"/></svg>Length</button>
       <hr>
-      <button class="tool" data-mode="fill" title="Dynamic fill — click inside a room (F)">
+      <button class="tool" data-mode="fill" data-rooms title="Dynamic fill — click inside a room (F)">
         <svg viewBox="0 0 24 24"><path d="M4 12l7-7 7 7-7 7z"/><path d="M18 14c1.5 2 2 3 2 4a2 2 0 01-4 0c0-1 .5-2 2-4z"/></svg>Fill</button>
-      <button class="tool" data-mode="room" title="Draw room (R)">
+      <button class="tool" data-mode="room" data-rooms title="Draw room (R)">
         <svg viewBox="0 0 24 24"><path d="M4 20V7l7-4 9 5v12z"/><path d="M4 20h16"/></svg>Room</button>
-      <button class="tool" data-mode="vertex" title="Edit vertices (E)">
+      <button class="tool" data-mode="vertex" data-rooms title="Edit vertices (E)">
         <svg viewBox="0 0 24 24"><path d="M5 19l6-14 8 8z"/><circle cx="5" cy="19" r="2"/><circle cx="11" cy="5" r="2"/><circle cx="19" cy="13" r="2"/></svg>Vertex</button>
-      <hr>
+      <hr data-rooms>
       <button class="tool" data-mode="head" title="Edit heads (H)">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Heads</button>
-      <button class="tool" data-mode="tile" title="Pick a ceiling tile corner (T)">
+      <button class="tool" data-mode="tile" data-rooms title="Pick a ceiling tile corner (T)">
         <svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>Tile</button>
-      <button class="tool" data-mode="obst" title="Mark an obstruction or a taken tile (B)">
+      <button class="tool" data-mode="obst" title="Mark an obstruction (B)">
         <svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z" stroke-dasharray="3 2"/><path d="M5 5l14 14M19 5L5 19"/></svg>Obstruct</button>
       <button class="tool" data-mode="origin" title="Set coordinate origin (O)">
         <svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="3"/></svg>Origin</button>
@@ -290,24 +291,26 @@ dialog p{color:var(--dim);margin:0 0 14px}
         <ol>
           <li>Set the scale. If the drawing says 1:50 or 1:100 it is picked up automatically; otherwise click two ends of a known dimension.</li>
           <li>Measure anything with the length tool. It snaps to the drawing&rsquo;s own lines, corners and intersections.</li>
-          <li>Trace a room with the room tool. The area is calculated as you close the polygon.</li>
-          <li>Give the room a hazard class and a head grid is laid out for you, ready to nudge by hand.</li>
+          <li>Pick the Heads tool and click where each head goes. Drag to move one, Alt+click to delete it.</li>
+          <li>Save PDF writes the heads, dimensions and legend onto the drawing.</li>
         </ol>
       </div>
     </main>
 
     <aside class="panel">
       <div class="tabs" id="tabs">
-        <button class="on" data-tab="rooms">Rooms</button>
-        <button data-tab="props">Room</button>
+        <button class="on" data-tab="heads">Heads</button>
+        <button data-tab="rooms" data-rooms>Rooms</button>
+        <button data-tab="props" data-rooms>Room</button>
         <button data-tab="meas">Measure</button>
-        <button data-tab="review">Review</button>
+        <button data-tab="review" data-rooms>Review</button>
         <button data-tab="legend">Legend</button>
         <button data-tab="rules">Rules</button>
         <button data-tab="out">Export</button>
       </div>
 
-      <div class="tabpane on" data-pane="rooms" id="paneRooms"></div>
+      <div class="tabpane on" data-pane="heads" id="paneHeads"></div>
+      <div class="tabpane" data-pane="rooms" id="paneRooms"></div>
       <div class="tabpane" data-pane="props" id="paneProps"></div>
       <div class="tabpane" data-pane="meas" id="paneMeas"></div>
       <div class="tabpane" data-pane="review" id="paneReview"></div>
@@ -324,7 +327,7 @@ dialog p{color:var(--dim);margin:0 0 14px}
     <div class="cell" id="cellLen" style="display:none">Length <b id="stLen">—</b></div>
     <div class="cell"><button class="pill" id="btnSnap">Snap</button> <b id="stVec">—</b></div>
     <div class="cell"><button class="pill" id="btnDims">Dims</button> <b id="stDims">all</b></div>
-    <div class="cell"><button class="pill" id="btnReview">Review</button> <b id="stReview">off</b></div>
+    <div class="cell" data-rooms><button class="pill" id="btnReview">Review</button> <b id="stReview">off</b></div>
     <div class="cell"><button class="pill" id="btnCov">Coverage</button> <b id="stCov">off</b></div>
     <div class="cell" id="stHintCell" style="min-width:0">Hint <b id="stHint" style="color:var(--dim);font-family:inherit">Open a PDF to start</b></div>
     <div class="cell push">Page
@@ -459,7 +462,7 @@ const state = {
   calib:null,                // two-point scale in progress
   drag:null,
   cursor:null,
-  tab:"rooms"
+  tab:"heads"
 };
 
 /* Undo. Snapshot the page data before anything that changes it. */
@@ -490,6 +493,20 @@ function page(){
   if(!pg.obstacles) pg.obstacles = [];
   return pg;
 }
+
+/* Heads go straight onto the drawing; no room has to be traced first. Work
+   files from before that can still hold rooms, and a page that has one shows
+   the room tools. Set this to true to offer them everywhere again. */
+let ROOM_TOOLS = false;
+const roomsShown = () => ROOM_TOOLS || page().rooms.length>0;
+
+/* What a head outside any room is measured against. It stands in for a room
+   where the code wants one, but has no outline, so no wall, area or coverage
+   figure can be taken from it. */
+function openSheet(){
+  return {id:null, hazard:state.doc.hazard||"OH1", headType:state.doc.headType||"sp-drop", polygon:null, ceiling:"gib"};
+}
+
 const mmPerPx = () => page().scale;          // null when no scale is set
 const uid = p => p + Math.random().toString(36).slice(2,8);
 
@@ -1170,14 +1187,16 @@ function headWallDims(h, room){
   const mm = mmPerPx();
   const lateral = mm ? 600/mm : 25;              // within 600 mm of the line counts
   const peers = page().heads.filter(o=>o.roomId===room.id && o.id!==h.id && isSprinkler(o));
+  // with no walls to stop at, a head this far along is taken to be in another space
+  const reach = room.polygon || !mm ? Infinity : 1.5*ruleFor(room).maxSpacing*1000/mm;
   const out=[];
   for(const d of dirs){
-    const wall = rayHit(h, d, room.polygon);
+    const wall = room.polygon ? rayHit(h, d, room.polygon) : Infinity;
     let best = isFinite(wall) ? wall : Infinity, isHead = false;
     for(const o of peers){
       const vx=o.x-h.x, vy=o.y-h.y;
       const along = vx*d.x + vy*d.y;
-      if(along <= 1) continue;                    // behind us, or on top of us
+      if(along <= 1 || along > reach) continue;                    // behind us, or on top of us
       const off = Math.abs(-vx*d.y + vy*d.x);     // perpendicular offset
       if(off > lateral) continue;
       if(along < best){ best = along; isHead = true; }
@@ -2340,6 +2359,31 @@ function recomputeAnalysis(){
 }
 const cached = room => ANALYSIS.get(room.id) || analyse(room);
 
+/* Heads placed straight on the drawing. With no outline there is no area,
+   wall distance or coverage to test, only the heads against each other and
+   against marked obstructions. Two heads far apart are not flagged: a wall
+   between them would make that right, and the walls are not known here. */
+function analyseSheet(){
+  const mm = mmPerPx(), sheet = openSheet(), r = ruleFor(sheet);
+  const heads = page().heads.filter(h=>h.roomId===null && isSprinkler(h));
+  const res = {heads:heads.length, flags:[], closeHeads:[], blockedHeads:[], minSpacing:null};
+  if(!heads.length) return res;
+  res.blockedHeads = heads.filter(h=>blockedAt(sheet, h)).map(h=>h.id);
+  const nb = res.blockedHeads.length;
+  if(nb) res.flags.push(`${nb} head${nb>1?"s":""} on a marked obstruction${mm?`, or within ${obstacleClearMm()} mm of one`:""}`);
+  if(!mm){ res.flags.push("No scale set, so spacing cannot be checked."); return res; }
+  for(const a of heads){
+    let d=Infinity;
+    for(const b of heads) if(a!==b) d=Math.min(d, Math.hypot(a.x-b.x,a.y-b.y)*mm/1000);
+    if(d<Infinity) res.minSpacing = Math.min(res.minSpacing??Infinity, d);
+    if(d < r.minSpacing - 1e-6) res.closeHeads.push(a.id);
+  }
+  if(res.closeHeads.length)
+    res.flags.push(`${res.closeHeads.length} heads closer than ${r.minSpacing} m to another (closest ${res.minSpacing.toFixed(2)} m) — risk of skipping, unless a wall stands between them`);
+  if(!r.verified) res.flags.push("The rule figures for this hazard class have not been marked as checked.");
+  return res;
+}
+
 function analyse(room){
   const mm = mmPerPx();
   const heads = page().heads.filter(h=>h.roomId===room.id && isSprinkler(h));
@@ -2743,6 +2787,8 @@ function draw(){
     const a = ANALYSIS.get(room.id);
     if(a && a.flags.length) p.heads.filter(h=>h.roomId===room.id).forEach(h=>violating.add(h.id));
   }
+  const loose = analyseSheet();
+  for(const id of [...loose.closeHeads, ...loose.blockedHeads]) violating.add(id);
   for(const h of p.heads){
     const q=toScreen(h);
     const r = 8;
@@ -2771,10 +2817,10 @@ function draw(){
   if(state.showCov && mm){
     ctx.save();
     const model = covModel();
-    for(const room of p.rooms){
+    for(const room of [...p.rooms, openSheet()]){
       const r = ruleFor(room);
       const half = r.maxSpacing*1000/mm/2 * v.zoom;
-      const ang = roomFrame(room).ang;
+      const ang = roomAngle(room);
       const hs = p.heads.filter(h=>h.roomId===room.id && isSprinkler(h));
       if(!hs.length) continue;
       // filled first, so the union reads as one covered blanket
@@ -2855,15 +2901,15 @@ function draw(){
 
   // head position dimensions
   if(state.dims!=="off"){
-    for(const room of p.rooms){
-      if(!(state.dims==="all" || state.selRoom===room.id)) continue;
+    for(const room of [...p.rooms, openSheet()]){
+      if(!(state.dims==="all" || (room.id && state.selRoom===room.id))) continue;
       for(const h of p.heads) if(h.roomId===room.id && h.id!==state.selHead && isSprinkler(h)) drawHeadDims(h, room, false);
     }
   }
   if(state.selHead){
     const h=p.heads.find(x=>x.id===state.selHead);
-    const room=h && p.rooms.find(r=>r.id===h.roomId);
-    if(h && room){ drawHeadCoverage(h, room); drawHeadDims(h, room, true); }
+    const room=h && (p.rooms.find(r=>r.id===h.roomId) || openSheet());
+    if(h && isSprinkler(h)){ drawHeadCoverage(h, room); drawHeadDims(h, room, true); }
   }
 
   // two-point scale in progress
@@ -3335,14 +3381,13 @@ view.addEventListener("pointerdown", e=>{
       state.selHead=h.id; state.drag={kind:"head", head:h, dx:h.x-wp.x, dy:h.y-wp.y};
       syncPanels(); draw(); return;
     }
-    const r=roomAt(wp);
-    if(r){
+    if(e.button===0){
+      const r=roomAt(wp) || openSheet();
       snapshot();
-      const nh={id:uid("h_"), roomId:r.id, x:wp.x, y:wp.y, type:r.headType||"pend", auto:false, locked:true};
+      const nh={id:uid("h_"), roomId:r.id, x:wp.x, y:wp.y, type:devId(r.headType), auto:false, locked:true};
       page().heads.push(nh); state.selHead=nh.id; state.selRoom=r.id;
       save(); syncPanels(); draw(); return;
     }
-    // clicking outside a room just pans
   }
   if(state.mode==="obst" && e.button===0){
     if(e.altKey){
@@ -3472,7 +3517,9 @@ document.addEventListener("keydown", e=>{
    7. Actions
    ══════════════════════════════════════════════════════════════ */
 
+const ROOM_MODES = ["fill","room","vertex","tile"];
 function setMode(m){
+  if(ROOM_MODES.includes(m) && !roomsShown()) return;
   state.mode=m;
   if(m!=="room") state.draft=null;
   if(m!=="calibrate") state.calib=null;
@@ -3488,10 +3535,10 @@ function setMode(m){
     fill:"Hold to spread · Shift+drag paints over gaps · Ctrl+drag erases · Ctrl+Z undoes · Enter applies",
     room:"Click to add corners, click the first point or press Enter to close, Esc to cancel",
     vertex:"Drag the corners of the selected room",
-    head:"Click inside a room to add a head, drag to move it, Alt+click to delete",
+    head:"Click anywhere to add a head, drag to move it, Alt+click to delete",
     origin:"Click the point your CAD coordinates are measured from",
     tile:"Click a corner of the ceiling grid in the selected room to set it by hand",
-    obst:"Drag a box over a fitting heads must keep clear of, Alt+click a box to remove it. Click a tile to mark it taken or free"
+    obst:"Drag a box over a fitting heads must keep clear of, Alt+click a box to remove it"
   };
   document.getElementById("stHint").textContent=hints[m];
   draw();
@@ -3544,7 +3591,7 @@ function finishObstacle(d){
   if(Math.hypot(end.x-d.sp.x, end.y-d.sp.y) < 5){
     const room=roomAt(d.a);
     if(!room || !tileOccupancy(room)){
-      toast("Drag a box over the fitting. A click only marks a tile, in a tile-ceiling room with its grid found.");
+      toast("Drag a box over the fitting.");
       return;
     }
     snapshot();
@@ -3789,8 +3836,78 @@ function syncPanels(){
   sel.value=String(state.pageNum);
   document.getElementById("pgPrev2").disabled = state.pageNum<=1;
   document.getElementById("pgNext2").disabled = state.pageNum>=state.pageCount;
-  renderRooms(); renderProps(); renderMeas(); renderReview(); renderLegend(); renderRules(); renderOut();
+  const rooms=roomsShown();
+  document.querySelectorAll("[data-rooms]").forEach(n=>{ n.hidden=!rooms; });
+  if(!rooms){
+    if(["rooms","props","review"].includes(state.tab)){ setTab("heads"); return; }
+    if(ROOM_MODES.includes(state.mode)) setMode("pan");
+  }
+  renderHeads(); renderRooms(); renderProps(); renderMeas(); renderReview(); renderLegend(); renderRules(); renderOut();
   updateLenCell(); updateVecCell();
+}
+
+function renderHeads(){
+  const el=document.getElementById("paneHeads"), p=page(), a=analyseSheet();
+  const sheet=openSheet(), sel=p.heads.find(h=>h.id===state.selHead);
+  const devOpts=(cur, only)=>Object.entries(devices()).filter(([,d])=>!only||d.group===only)
+    .map(([id,d])=>`<option value="${id}" ${devId(cur)===id?"selected":""}>${only?"":esc(d.group)+" — "}${esc(d.label)}</option>`).join("");
+  el.innerHTML=`
+  ${p.scale?"":`<div class="banner">No scale set. Lengths and spacing checks stay empty until you set one.</div>`}
+  <h3 class="sec">Placing heads</h3>
+  <div class="block">
+    <div class="field"><label>Head type</label><select id="hNew">${devOpts(sheet.headType)}</select></div>
+    <div class="field"><label>Hazard class</label><select id="hHaz">${Object.entries(state.doc.rules).map(([k,v])=>
+      `<option value="${k}" ${sheet.hazard===k?"selected":""}>${k} — ${esc(v.label)}</option>`).join("")}</select></div>
+    <div class="rowbtns">
+      <button class="btn ${state.mode==="head"?"primary":""}" id="hTool">Place heads</button>
+      ${p.heads.length?`<button class="btn" id="hClear">Clear all</button>`:""}
+    </div>
+    <p class="hint">Click anywhere on the drawing to add a head, drag to move it, Alt+click to delete. The type here is what the next click places. The hazard class sets the spacing figures and the coverage drawn around each head.</p>
+  </div>
+
+  ${sel?`<h3 class="sec">Selected head</h3>
+  <div class="block">
+    <div class="field"><label>Type</label><select id="hType">${devOpts(sel.type)}</select></div>
+    <div class="rowbtns"><button class="btn" id="hDel">Delete</button></div>
+  </div>`:""}
+
+  <h3 class="sec">Checks</h3>
+  <div class="block">
+    <div class="stat"><span>Heads on this page</span><b>${p.heads.filter(isSprinkler).length}</b></div>
+    <div class="stat"><span>Closest spacing</span><b class="${a.closeHeads.length?"bad":""}">${a.minSpacing!==null?a.minSpacing.toFixed(2)+" m":"—"}</b></div>
+  </div>
+  ${a.flags.length?`<ul class="flags">${a.flags.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`:""}
+  <p class="hint">Only minimum spacing and marked obstructions are checked. Distance to walls, area per head, maximum spacing and gaps in coverage are not — the tool does not know where the walls are. Turn on Coverage in the status bar to judge those by eye. The designer signs it off.</p>
+
+  <h3 class="sec">Obstructions</h3>
+  <div class="block">
+    <div class="stat"><span>Marked on this page</span><b>${p.obstacles.length}</b></div>
+    <div class="field"><label>Keep heads clear by</label><input type="number" id="pObsClr" step="50" min="0" value="${obstacleClearMm()}"><span class="unit">mm</span></div>
+    <div class="rowbtns">
+      <button class="btn ${state.mode==="obst"?"primary":""}" id="pObsTool">Mark obstructions</button>
+      ${p.obstacles.length?`<button class="btn" id="pObsClear">Clear all</button>`:""}
+    </div>
+    <p class="hint">Drag a box over a light fitting, grille or anything else a head must not sit on. A head closer than this to its edge is flagged. Alt+click a box to remove it.</p>
+  </div>`;
+
+  const bind=(id,ev,fn)=>{const n=document.getElementById(id); if(n) n.addEventListener(ev,fn);};
+  bind("hNew","change",e=>{ state.doc.headType=e.target.value; save(); });
+  bind("hHaz","change",e=>{ state.doc.hazard=e.target.value; save(); syncPanels(); draw(); });
+  bind("hTool","click",()=>{ setMode("head"); syncPanels(); });
+  bind("hClear","click",()=>{ snapshot(); p.heads=[]; state.selHead=null; save(); syncPanels(); draw(); toast("Heads cleared. Ctrl+Z brings them back."); });
+  bind("hType","change",e=>{ snapshot(); sel.type=e.target.value; sel.auto=false; sel.locked=true; save(); syncPanels(); draw(); });
+  bind("hDel","click",()=>removeHead(sel));
+  bind("pObsTool","click",()=>{ setMode("obst"); syncPanels(); });
+  bind("pObsClr","change",e=>{
+    const v=parseFloat(e.target.value);
+    state.doc.obstacleClearMm = Number.isFinite(v)&&v>=0 ? v : OBST.clearMm;
+    p.rooms.forEach(r=>regenerateHeads(r)); save(); syncPanels(); draw();
+  });
+  bind("pObsClear","click",()=>{
+    snapshot(); p.obstacles=[];
+    p.rooms.forEach(r=>regenerateHeads(r)); save(); syncPanels(); draw();
+    toast("Obstructions cleared.");
+  });
 }
 
 function renderRooms(){
@@ -3969,25 +4086,6 @@ function renderProps(){
     </div>
   </div>
 
-  <h3 class="sec">Obstructions</h3>
-  <div class="block">
-    <div class="stat"><span>Marked on this page</span><b>${p.obstacles.length}</b></div>
-    <div class="field"><label>Keep heads clear by</label><input type="number" id="pObsClr" step="50" min="0" value="${obstacleClearMm()}"><span class="unit">mm</span></div>
-    <div class="rowbtns">
-      <button class="btn ${state.mode==="obst"?"primary":""}" id="pObsTool">Mark obstructions</button>
-      ${p.obstacles.length?`<button class="btn" id="pObsClear">Clear all</button>`:""}
-    </div>
-    <p class="hint">Drag a box over a light fitting, grille or anything else a head must not sit on; heads keep this distance from its edge. Alt+click a box to remove it.</p>
-  </div>
-
-  ${(()=>{ const h=page().heads.find(x=>x.id===state.selHead && x.roomId===room.id); if(!h) return "";
-    const opts=Object.entries(devices()).map(([id,d])=>`<option value="${id}" ${devId(h.type)===id?"selected":""}>${esc(d.group)} — ${esc(d.label)}</option>`).join("");
-    return `<h3 class="sec">Selected device</h3>
-    <div class="block">
-      <div class="field" style="margin:0"><label>Type</label><select id="hType">${opts}</select></div>
-      <p class="hint">Changing one device here does not touch the rest of the room. Non-sprinkler devices are counted in the legend but ignored by the coverage checks.</p>
-    </div>`; })()}
-
   <h3 class="sec">Checks</h3>
   <ul class="flags">
     ${a.flags.map(f=>`<li>${esc(f)}</li>`).join("")}
@@ -4020,17 +4118,6 @@ function renderProps(){
   bind("pTileX","change",e=>{ room.tileExtra=e.target.checked; regenerateHeads(room); syncPanels(); draw(); });
   bind("pTileOcc","change",e=>{ snapshot(); room.tileOcc=e.target.checked; regenerateHeads(room); syncPanels(); draw(); });
   bind("pTileMarksReset","click",e=>{ e.preventDefault(); snapshot(); room.tileMarks={}; regenerateHeads(room); syncPanels(); draw(); });
-  bind("pObsTool","click",()=>{ setMode("obst"); syncPanels(); });
-  bind("pObsClr","change",e=>{
-    const v=parseFloat(e.target.value);
-    state.doc.obstacleClearMm = Number.isFinite(v)&&v>=0 ? v : OBST.clearMm;
-    page().rooms.forEach(r=>regenerateHeads(r)); save(); syncPanels(); draw();
-  });
-  bind("pObsClear","click",()=>{
-    snapshot(); page().obstacles=[];
-    page().rooms.forEach(r=>regenerateHeads(r)); save(); syncPanels(); draw();
-    toast("Obstructions cleared.");
-  });
   document.querySelectorAll("#paneProps [data-ceil]").forEach(b=>b.onclick=()=>{
     if(ceilingOf(room)===b.dataset.ceil) return;
     snapshot();
@@ -4053,10 +4140,6 @@ function renderProps(){
   bind("pAng","change",()=>syncPanels());
   bind("pRegen","click",()=>{room.autoLayout=true; regenerateHeads(room); syncPanels(); draw();});
   bind("pClear","click",()=>{const p2=page(); p2.heads=p2.heads.filter(h=>h.roomId!==room.id); room.autoLayout=false; save(); syncPanels(); draw();});
-  bind("hType","change",e=>{
-    const h=page().heads.find(x=>x.id===state.selHead);
-    if(h){ snapshot(); h.type=e.target.value; h.auto=false; h.locked=true; save(); syncPanels(); draw(); }
-  });
   bind("pDel","click",()=>deleteRoom(room.id));
 }
 
@@ -4355,7 +4438,7 @@ function renderOut(){
     <h3 class="sec">Files</h3>
     <div class="block">
       <div class="rowbtns">
-        <button class="btn" id="exRooms">Room schedule CSV</button>
+        ${p.rooms.length?`<button class="btn" id="exRooms">Room schedule CSV</button>`:""}
         <button class="btn" id="exHeads">Head coordinates CSV</button>
         <button class="btn" id="exDev">Device schedule CSV</button>
       </div>
@@ -4371,10 +4454,10 @@ function renderOut(){
     <h3 class="sec">All pages</h3>
     <div class="block">
       ${Object.entries(state.doc.pages).map(([k,pg])=>`
-        <div class="stat"><span>Page ${k}</span><b>${(pg.rooms||[]).length} rooms / ${(pg.heads||[]).length} heads / ${(pg.measures||[]).length} measurements ${pg.scale?"":"(no scale)"}</b></div>`).join("") || "<span style='color:var(--dim)'>No pages yet</span>"}
+        <div class="stat"><span>Page ${k}</span><b>${(pg.rooms||[]).length?`${pg.rooms.length} rooms / `:""}${(pg.heads||[]).length} heads / ${(pg.measures||[]).length} measurements ${pg.scale?"":"(no scale)"}</b></div>`).join("") || "<span style='color:var(--dim)'>No pages yet</span>"}
     </div>
-    <p class="hint">The marked-up PDF keeps the original drawing as vectors and draws the rooms, heads, dimensions and measurements on top, so it stays sharp and printable. The work file carries the drawing inside it, so it reopens on its own. Nothing is kept between sessions — save before you close.</p>`;
-  document.getElementById("exRooms").onclick=exportRoomsCsv;
+    <p class="hint">The marked-up PDF keeps the original drawing as vectors and draws the heads, dimensions and measurements on top, so it stays sharp and printable. The work file carries the drawing inside it, so it reopens on its own. Nothing is kept between sessions — save before you close.</p>`;
+  if(p.rooms.length) document.getElementById("exRooms").onclick=exportRoomsCsv;
   document.getElementById("exHeads").onclick=exportHeadsCsv;
   document.getElementById("exDev").onclick=exportDeviceCsv;
   document.getElementById("exMeas").onclick=exportMeasCsv;
@@ -4547,8 +4630,8 @@ async function exportPdf(){
 
       if(state.dims!=="off"){
         const saved=state.pageNum; state.pageNum=idx+1;
-        for(const room of rooms) for(const h of heads){
-          if(h.roomId!==room.id) continue;
+        for(const room of [...rooms, openSheet()]) for(const h of heads){
+          if(h.roomId!==room.id || !isSprinkler(h)) continue;
           for(const d of headWallDims(h, room)){
             const col = d.isHead? COL.dimH : COL.dimW;
             line(h, d.hit, col, LW*0.8, d.isHead? undefined : [3,2]);

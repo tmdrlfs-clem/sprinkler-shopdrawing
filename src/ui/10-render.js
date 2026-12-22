@@ -307,6 +307,8 @@ function draw(){
     const a = ANALYSIS.get(room.id);
     if(a && a.flags.length) p.heads.filter(h=>h.roomId===room.id).forEach(h=>violating.add(h.id));
   }
+  const loose = analyseSheet();
+  for(const id of [...loose.closeHeads, ...loose.blockedHeads]) violating.add(id);
   for(const h of p.heads){
     const q=toScreen(h);
     const r = 8;
@@ -335,10 +337,10 @@ function draw(){
   if(state.showCov && mm){
     ctx.save();
     const model = covModel();
-    for(const room of p.rooms){
+    for(const room of [...p.rooms, openSheet()]){
       const r = ruleFor(room);
       const half = r.maxSpacing*1000/mm/2 * v.zoom;
-      const ang = roomFrame(room).ang;
+      const ang = roomAngle(room);
       const hs = p.heads.filter(h=>h.roomId===room.id && isSprinkler(h));
       if(!hs.length) continue;
       // filled first, so the union reads as one covered blanket
@@ -419,15 +421,15 @@ function draw(){
 
   // head position dimensions
   if(state.dims!=="off"){
-    for(const room of p.rooms){
-      if(!(state.dims==="all" || state.selRoom===room.id)) continue;
+    for(const room of [...p.rooms, openSheet()]){
+      if(!(state.dims==="all" || (room.id && state.selRoom===room.id))) continue;
       for(const h of p.heads) if(h.roomId===room.id && h.id!==state.selHead && isSprinkler(h)) drawHeadDims(h, room, false);
     }
   }
   if(state.selHead){
     const h=p.heads.find(x=>x.id===state.selHead);
-    const room=h && p.rooms.find(r=>r.id===h.roomId);
-    if(h && room){ drawHeadCoverage(h, room); drawHeadDims(h, room, true); }
+    const room=h && (p.rooms.find(r=>r.id===h.roomId) || openSheet());
+    if(h && isSprinkler(h)){ drawHeadCoverage(h, room); drawHeadDims(h, room, true); }
   }
 
   // two-point scale in progress

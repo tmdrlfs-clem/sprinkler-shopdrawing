@@ -49,8 +49,78 @@ function syncPanels(){
   sel.value=String(state.pageNum);
   document.getElementById("pgPrev2").disabled = state.pageNum<=1;
   document.getElementById("pgNext2").disabled = state.pageNum>=state.pageCount;
-  renderRooms(); renderProps(); renderMeas(); renderReview(); renderLegend(); renderRules(); renderOut();
+  const rooms=roomsShown();
+  document.querySelectorAll("[data-rooms]").forEach(n=>{ n.hidden=!rooms; });
+  if(!rooms){
+    if(["rooms","props","review"].includes(state.tab)){ setTab("heads"); return; }
+    if(ROOM_MODES.includes(state.mode)) setMode("pan");
+  }
+  renderHeads(); renderRooms(); renderProps(); renderMeas(); renderReview(); renderLegend(); renderRules(); renderOut();
   updateLenCell(); updateVecCell();
+}
+
+function renderHeads(){
+  const el=document.getElementById("paneHeads"), p=page(), a=analyseSheet();
+  const sheet=openSheet(), sel=p.heads.find(h=>h.id===state.selHead);
+  const devOpts=(cur, only)=>Object.entries(devices()).filter(([,d])=>!only||d.group===only)
+    .map(([id,d])=>`<option value="${id}" ${devId(cur)===id?"selected":""}>${only?"":esc(d.group)+" — "}${esc(d.label)}</option>`).join("");
+  el.innerHTML=`
+  ${p.scale?"":`<div class="banner">No scale set. Lengths and spacing checks stay empty until you set one.</div>`}
+  <h3 class="sec">Placing heads</h3>
+  <div class="block">
+    <div class="field"><label>Head type</label><select id="hNew">${devOpts(sheet.headType)}</select></div>
+    <div class="field"><label>Hazard class</label><select id="hHaz">${Object.entries(state.doc.rules).map(([k,v])=>
+      `<option value="${k}" ${sheet.hazard===k?"selected":""}>${k} — ${esc(v.label)}</option>`).join("")}</select></div>
+    <div class="rowbtns">
+      <button class="btn ${state.mode==="head"?"primary":""}" id="hTool">Place heads</button>
+      ${p.heads.length?`<button class="btn" id="hClear">Clear all</button>`:""}
+    </div>
+    <p class="hint">Click anywhere on the drawing to add a head, drag to move it, Alt+click to delete. The type here is what the next click places. The hazard class sets the spacing figures and the coverage drawn around each head.</p>
+  </div>
+
+  ${sel?`<h3 class="sec">Selected head</h3>
+  <div class="block">
+    <div class="field"><label>Type</label><select id="hType">${devOpts(sel.type)}</select></div>
+    <div class="rowbtns"><button class="btn" id="hDel">Delete</button></div>
+  </div>`:""}
+
+  <h3 class="sec">Checks</h3>
+  <div class="block">
+    <div class="stat"><span>Heads on this page</span><b>${p.heads.filter(isSprinkler).length}</b></div>
+    <div class="stat"><span>Closest spacing</span><b class="${a.closeHeads.length?"bad":""}">${a.minSpacing!==null?a.minSpacing.toFixed(2)+" m":"—"}</b></div>
+  </div>
+  ${a.flags.length?`<ul class="flags">${a.flags.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`:""}
+  <p class="hint">Only minimum spacing and marked obstructions are checked. Distance to walls, area per head, maximum spacing and gaps in coverage are not — the tool does not know where the walls are. Turn on Coverage in the status bar to judge those by eye. The designer signs it off.</p>
+
+  <h3 class="sec">Obstructions</h3>
+  <div class="block">
+    <div class="stat"><span>Marked on this page</span><b>${p.obstacles.length}</b></div>
+    <div class="field"><label>Keep heads clear by</label><input type="number" id="pObsClr" step="50" min="0" value="${obstacleClearMm()}"><span class="unit">mm</span></div>
+    <div class="rowbtns">
+      <button class="btn ${state.mode==="obst"?"primary":""}" id="pObsTool">Mark obstructions</button>
+      ${p.obstacles.length?`<button class="btn" id="pObsClear">Clear all</button>`:""}
+    </div>
+    <p class="hint">Drag a box over a light fitting, grille or anything else a head must not sit on. A head closer than this to its edge is flagged. Alt+click a box to remove it.</p>
+  </div>`;
+
+  const bind=(id,ev,fn)=>{const n=document.getElementById(id); if(n) n.addEventListener(ev,fn);};
+  bind("hNew","change",e=>{ state.doc.headType=e.target.value; save(); });
+  bind("hHaz","change",e=>{ state.doc.hazard=e.target.value; save(); syncPanels(); draw(); });
+  bind("hTool","click",()=>{ setMode("head"); syncPanels(); });
+  bind("hClear","click",()=>{ snapshot(); p.heads=[]; state.selHead=null; save(); syncPanels(); draw(); toast("Heads cleared. Ctrl+Z brings them back."); });
+  bind("hType","change",e=>{ snapshot(); sel.type=e.target.value; sel.auto=false; sel.locked=true; save(); syncPanels(); draw(); });
+  bind("hDel","click",()=>removeHead(sel));
+  bind("pObsTool","click",()=>{ setMode("obst"); syncPanels(); });
+  bind("pObsClr","change",e=>{
+    const v=parseFloat(e.target.value);
+    state.doc.obstacleClearMm = Number.isFinite(v)&&v>=0 ? v : OBST.clearMm;
+    p.rooms.forEach(r=>regenerateHeads(r)); save(); syncPanels(); draw();
+  });
+  bind("pObsClear","click",()=>{
+    snapshot(); p.obstacles=[];
+    p.rooms.forEach(r=>regenerateHeads(r)); save(); syncPanels(); draw();
+    toast("Obstructions cleared.");
+  });
 }
 
 function renderRooms(){
@@ -229,25 +299,6 @@ function renderProps(){
     </div>
   </div>
 
-  <h3 class="sec">Obstructions</h3>
-  <div class="block">
-    <div class="stat"><span>Marked on this page</span><b>${p.obstacles.length}</b></div>
-    <div class="field"><label>Keep heads clear by</label><input type="number" id="pObsClr" step="50" min="0" value="${obstacleClearMm()}"><span class="unit">mm</span></div>
-    <div class="rowbtns">
-      <button class="btn ${state.mode==="obst"?"primary":""}" id="pObsTool">Mark obstructions</button>
-      ${p.obstacles.length?`<button class="btn" id="pObsClear">Clear all</button>`:""}
-    </div>
-    <p class="hint">Drag a box over a light fitting, grille or anything else a head must not sit on; heads keep this distance from its edge. Alt+click a box to remove it.</p>
-  </div>
-
-  ${(()=>{ const h=page().heads.find(x=>x.id===state.selHead && x.roomId===room.id); if(!h) return "";
-    const opts=Object.entries(devices()).map(([id,d])=>`<option value="${id}" ${devId(h.type)===id?"selected":""}>${esc(d.group)} — ${esc(d.label)}</option>`).join("");
-    return `<h3 class="sec">Selected device</h3>
-    <div class="block">
-      <div class="field" style="margin:0"><label>Type</label><select id="hType">${opts}</select></div>
-      <p class="hint">Changing one device here does not touch the rest of the room. Non-sprinkler devices are counted in the legend but ignored by the coverage checks.</p>
-    </div>`; })()}
-
   <h3 class="sec">Checks</h3>
   <ul class="flags">
     ${a.flags.map(f=>`<li>${esc(f)}</li>`).join("")}
@@ -280,17 +331,6 @@ function renderProps(){
   bind("pTileX","change",e=>{ room.tileExtra=e.target.checked; regenerateHeads(room); syncPanels(); draw(); });
   bind("pTileOcc","change",e=>{ snapshot(); room.tileOcc=e.target.checked; regenerateHeads(room); syncPanels(); draw(); });
   bind("pTileMarksReset","click",e=>{ e.preventDefault(); snapshot(); room.tileMarks={}; regenerateHeads(room); syncPanels(); draw(); });
-  bind("pObsTool","click",()=>{ setMode("obst"); syncPanels(); });
-  bind("pObsClr","change",e=>{
-    const v=parseFloat(e.target.value);
-    state.doc.obstacleClearMm = Number.isFinite(v)&&v>=0 ? v : OBST.clearMm;
-    page().rooms.forEach(r=>regenerateHeads(r)); save(); syncPanels(); draw();
-  });
-  bind("pObsClear","click",()=>{
-    snapshot(); page().obstacles=[];
-    page().rooms.forEach(r=>regenerateHeads(r)); save(); syncPanels(); draw();
-    toast("Obstructions cleared.");
-  });
   document.querySelectorAll("#paneProps [data-ceil]").forEach(b=>b.onclick=()=>{
     if(ceilingOf(room)===b.dataset.ceil) return;
     snapshot();
@@ -313,10 +353,6 @@ function renderProps(){
   bind("pAng","change",()=>syncPanels());
   bind("pRegen","click",()=>{room.autoLayout=true; regenerateHeads(room); syncPanels(); draw();});
   bind("pClear","click",()=>{const p2=page(); p2.heads=p2.heads.filter(h=>h.roomId!==room.id); room.autoLayout=false; save(); syncPanels(); draw();});
-  bind("hType","change",e=>{
-    const h=page().heads.find(x=>x.id===state.selHead);
-    if(h){ snapshot(); h.type=e.target.value; h.auto=false; h.locked=true; save(); syncPanels(); draw(); }
-  });
   bind("pDel","click",()=>deleteRoom(room.id));
 }
 
@@ -615,7 +651,7 @@ function renderOut(){
     <h3 class="sec">Files</h3>
     <div class="block">
       <div class="rowbtns">
-        <button class="btn" id="exRooms">Room schedule CSV</button>
+        ${p.rooms.length?`<button class="btn" id="exRooms">Room schedule CSV</button>`:""}
         <button class="btn" id="exHeads">Head coordinates CSV</button>
         <button class="btn" id="exDev">Device schedule CSV</button>
       </div>
@@ -631,10 +667,10 @@ function renderOut(){
     <h3 class="sec">All pages</h3>
     <div class="block">
       ${Object.entries(state.doc.pages).map(([k,pg])=>`
-        <div class="stat"><span>Page ${k}</span><b>${(pg.rooms||[]).length} rooms / ${(pg.heads||[]).length} heads / ${(pg.measures||[]).length} measurements ${pg.scale?"":"(no scale)"}</b></div>`).join("") || "<span style='color:var(--dim)'>No pages yet</span>"}
+        <div class="stat"><span>Page ${k}</span><b>${(pg.rooms||[]).length?`${pg.rooms.length} rooms / `:""}${(pg.heads||[]).length} heads / ${(pg.measures||[]).length} measurements ${pg.scale?"":"(no scale)"}</b></div>`).join("") || "<span style='color:var(--dim)'>No pages yet</span>"}
     </div>
-    <p class="hint">The marked-up PDF keeps the original drawing as vectors and draws the rooms, heads, dimensions and measurements on top, so it stays sharp and printable. The work file carries the drawing inside it, so it reopens on its own. Nothing is kept between sessions — save before you close.</p>`;
-  document.getElementById("exRooms").onclick=exportRoomsCsv;
+    <p class="hint">The marked-up PDF keeps the original drawing as vectors and draws the heads, dimensions and measurements on top, so it stays sharp and printable. The work file carries the drawing inside it, so it reopens on its own. Nothing is kept between sessions — save before you close.</p>`;
+  if(p.rooms.length) document.getElementById("exRooms").onclick=exportRoomsCsv;
   document.getElementById("exHeads").onclick=exportHeadsCsv;
   document.getElementById("exDev").onclick=exportDeviceCsv;
   document.getElementById("exMeas").onclick=exportMeasCsv;

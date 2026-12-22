@@ -10,6 +10,31 @@ function recomputeAnalysis(){
 }
 const cached = room => ANALYSIS.get(room.id) || analyse(room);
 
+/* Heads placed straight on the drawing. With no outline there is no area,
+   wall distance or coverage to test, only the heads against each other and
+   against marked obstructions. Two heads far apart are not flagged: a wall
+   between them would make that right, and the walls are not known here. */
+function analyseSheet(){
+  const mm = mmPerPx(), sheet = openSheet(), r = ruleFor(sheet);
+  const heads = page().heads.filter(h=>h.roomId===null && isSprinkler(h));
+  const res = {heads:heads.length, flags:[], closeHeads:[], blockedHeads:[], minSpacing:null};
+  if(!heads.length) return res;
+  res.blockedHeads = heads.filter(h=>blockedAt(sheet, h)).map(h=>h.id);
+  const nb = res.blockedHeads.length;
+  if(nb) res.flags.push(`${nb} head${nb>1?"s":""} on a marked obstruction${mm?`, or within ${obstacleClearMm()} mm of one`:""}`);
+  if(!mm){ res.flags.push("No scale set, so spacing cannot be checked."); return res; }
+  for(const a of heads){
+    let d=Infinity;
+    for(const b of heads) if(a!==b) d=Math.min(d, Math.hypot(a.x-b.x,a.y-b.y)*mm/1000);
+    if(d<Infinity) res.minSpacing = Math.min(res.minSpacing??Infinity, d);
+    if(d < r.minSpacing - 1e-6) res.closeHeads.push(a.id);
+  }
+  if(res.closeHeads.length)
+    res.flags.push(`${res.closeHeads.length} heads closer than ${r.minSpacing} m to another (closest ${res.minSpacing.toFixed(2)} m) — risk of skipping, unless a wall stands between them`);
+  if(!r.verified) res.flags.push("The rule figures for this hazard class have not been marked as checked.");
+  return res;
+}
+
 function analyse(room){
   const mm = mmPerPx();
   const heads = page().heads.filter(h=>h.roomId===room.id && isSprinkler(h));
